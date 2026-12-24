@@ -117,19 +117,101 @@ function showPage(page) {
       <button id="sendProduct">Создать объявление</button>
       <p id="sellResult"></p>
     `;
-  } else if (page === 'Профиль') {
-    const user = window.Telegram?.WebApp?.initDataUnsafe?.user;
+   } else if (page === 'Профиль') {
     content = `
       <h2>Мой профиль</h2>
-      <p id="userInfo"></p>
-      <p>Баланс: 0 €</p>
-      <p>Мои объявления: 0</p>
+      <p id="authStatus">Войди или зарегистрируйся по почте</p>
+      <input id="authEmail" type="email"
+        placeholder="Электронная почта" class="search">
+      <input id="authPassword" type="password"
+        placeholder="Пароль (минимум 6 символов)" class="search">
+      <button id="registerBtn">Зарегистрироваться</button>
+      <button id="loginBtn">Войти</button>
+      <p id="profileInfo"></p>
     `;
+
     openModal(content);
-    document.getElementById('userInfo').textContent =
-      user ? (user.first_name || 'Пользователь') +
-      (user.username ? ' @' + user.username : '') :
-      'Открой приложение через Telegram для определения профиля.';
+
+    const status = document.getElementById('authStatus');
+
+    document.getElementById('registerBtn').onclick = async () => {
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+
+      if (!email || password.length < 6) {
+        status.textContent = 'Введи почту и пароль от 6 символов.';
+        return;
+      }
+
+      status.textContent = 'Регистрируем...';
+
+      const { error } = await supabase.auth.signUp({
+        email: email,
+        password: password
+      });
+
+      status.textContent = error
+        ? error.message
+        : 'Проверь почту и подтверди регистрацию.';
+
+    };
+
+    document.getElementById('loginBtn').onclick = async () => {
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+
+      status.textContent = 'Входим...';
+
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: email,
+        password: password
+      });
+
+      if (error) {
+        status.textContent = error.message;
+        return;
+      }
+
+      const user = data.user;
+
+      let { data: profile, error: readError } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+      if (readError) {
+        status.textContent = readError.message;
+        return;
+      }
+
+      if (!profile) {
+        const { data: created, error: createError } = await supabase
+          .from('profiles')
+          .insert({
+            user_id: user.id,
+            username: email.split('@')[0],
+            email: email,
+            balance: 0,
+            currency: 'RUB'
+          })
+          .select()
+          .single();
+
+        if (createError) {
+          status.textContent = createError.message;
+          return;
+        }
+
+        profile = created;
+      }
+
+      status.textContent = 'Ты вошёл в ZUMPLAY!';
+      document.getElementById('profileInfo').textContent =
+        'Почта: ' + profile.email +
+        ' | Баланс: ' + profile.balance + ' ' + profile.currency;
+    };
+
     return;
   } else if (page === 'Каталог') {
     document.querySelector('.grid').scrollIntoView({
