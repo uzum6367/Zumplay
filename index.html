@@ -134,26 +134,38 @@ function showPage(page) {
 
     const status = document.getElementById('authStatus');
 
-    document.getElementById('registerBtn').onclick = async () => {
-      const email = document.getElementById('authEmail').value.trim();
-      const password = document.getElementById('authPassword').value;
+   document.getElementById('registerBtn').onclick = async () => {
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
 
-      if (!email || password.length < 6) {
-        status.textContent = 'Введи почту и пароль от 6 символов.';
-        return;
-      }
+  if (!email || password.length < 6) {
+    status.textContent = 'Введи почту и пароль от 6 символов.';
+    return;
+  }
 
-      status.textContent = 'Регистрируем...';
+  status.textContent = 'Регистрируем...';
 
-      const { error } = await supabase.auth.signUp({
-        email: email,
-        password: password
-      });
+  try {
+    const result = await Promise.race([
+      supabase.auth.signUp({ email, password }),
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error(
+          'Превышено время ожидания. Проверь подключение.'
+        )), 15000)
+      )
+    ]);
 
-      status.textContent = error
-        ? error.message
-        : 'Проверь почту и подтверди регистрацию.';
+    if (result.error) {
+      status.textContent = 'Ошибка: ' + result.error.message;
+      return;
+    }
 
+    status.textContent = 'Проверь почту и подтверди регистрацию.';
+
+  } catch (error) {
+    status.textContent = 'Ошибка: ' + error.message;
+  }
+}; 
     };
 
     document.getElementById('loginBtn').onclick = async () => {
