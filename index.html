@@ -1,75 +1,43 @@
 <!DOCTYPE html>
-
 <html lang="ru">
-
 <head>
-
 <meta charset="UTF-8">
-
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
 <title>ZUMPLAY — Игровой маркетплейс</title>
 
 <style>
-
 *{box-sizing:border-box}
-
 body{margin:0;background:#090710;color:white;font-family:Arial,sans-serif}
-
 header{padding:24px 18px;background:#120d20;border-bottom:1px solid #392052}
-
 .logo{font-size:30px;font-weight:900;color:#c77dff;letter-spacing:3px}
-
 header p{color:#aaa;font-size:13px}
-
 main{padding:20px;max-width:650px;margin:auto}
-
 h1{font-size:28px}
-
 h1 span{color:#c77dff}
-
 .intro{color:#aaa;line-height:1.6}
-
 .search{width:100%;padding:15px;border-radius:12px;border:1px solid #51316c;background:#171121;color:white;margin:18px 0}
-
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-
 .item{background:#171121;border:1px solid #39234d;border-radius:15px;padding:17px}
-
 .item h3{margin:8px 0}
-
 .item p{color:#aaa;font-size:13px}
-
 .price{color:#d18aff;font-weight:bold}
-
 button{background:#9c4dce;color:white;border:0;border-radius:10px;padding:12px;width:100%;font-weight:bold;margin-top:10px}
-
 nav{display:flex;justify-content:space-around;position:fixed;bottom:0;left:0;right:0;background:#140e20;padding:15px 4px;border-top:1px solid #392052;font-size:12px}
-
 nav span{color:#d18aff}
-
 section{padding-bottom:85px}
-
 </style>
-
 </head>
 
 <body>
 
 <header>
-
 <div class="logo">ZUMPLAY</div>
-
 <p>ТВОЙ МИР ИГРОВЫХ ТОВАРОВ</p>
-
 </header>
 
 <main>
-
 <section>
-
 <h1>Покупай и <span>продавай</span></h1>
-
 <p class="intro">Игровые предметы, товары и цифровые предложения в одном месте.</p>
 
 <input class="search" placeholder="Поиск игровых товаров...">
@@ -77,23 +45,34 @@ section{padding-bottom:85px}
 <h2>Каталог</h2>
 
 <div class="grid">
-
 <div class="item"><div>🎮</div><h3>Игровые предметы</h3><p>Предметы и наборы</p><div class="price">Скоро</div><button>Открыть</button></div>
-
 <div class="item"><div>💎</div><h3>Валюта</h3><p>Игровые монеты</p><div class="price">Скоро</div><button>Открыть</button></div>
-
 <div class="item"><div>👑</div><h3>Аккаунты</h3><p>Цифровые аккаунты</p><div class="price">Скоро</div><button>Открыть</button></div>
-
 <div class="item"><div>🛒</div><h3>Продать товар</h3><p>Разместить объявление</p><div class="price">Для продавцов</div><button>Скоро</button></div>
-
 </div>
-
 </section>
-
 </main>
 
-<nav><span>Главная</span><span>Каталог</span><span>Продать</span><span>Профиль</span></nav>
+<nav>
+<span>Главная</span>
+<span>Каталог</span>
+<span>Продать</span>
+<span>Профиль</span>
+</nav>
 
+<!-- Сначала подключаем Supabase и создаём клиент -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = 'https://qhdwyjjvfilqrbmkxtnu.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_t7rqA5ftyBdFmI_INRgHYQ_Ke1lMm18';
+
+const supabase = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+</script>
+
+<!-- Основной код магазина -->
 <script>
 const navItems = document.querySelectorAll('nav span');
 const search = document.querySelector('.search');
@@ -107,24 +86,22 @@ function showPage(page) {
       <h2>Продать товар</h2>
       <p>Создай своё объявление на ZUMPLAY</p>
       <input id="productName" placeholder="Название товара" class="search">
-      <input id="productPrice" type="number" placeholder="Цена в €" class="search"> | <select id="productCurrency">
-  <option value="RUB">₽ Рубли</option>
-  <option value="EUR">€ Евро</option>
-</select>
-
-<input id="productPhotos" type="file" accept="image/*" multiple>
+      <input id="productPrice" type="number" placeholder="Цена" class="search">
+      <select id="productCurrency">
+        <option value="RUB">₽ Рубли</option>
+        <option value="EUR">€ Евро</option>
+      </select>
+      <input id="productPhotos" type="file" accept="image/*" multiple>
       <textarea id="productDesc" placeholder="Описание товара" class="search"></textarea>
       <button id="sendProduct">Создать объявление</button>
       <p id="sellResult"></p>
     `;
-   } else if (page === 'Профиль') {
+  } else if (page === 'Профиль') {
     content = `
       <h2>Мой профиль</h2>
       <p id="authStatus">Войди или зарегистрируйся по почте</p>
-      <input id="authEmail" type="email"
-        placeholder="Электронная почта" class="search">
-      <input id="authPassword" type="password"
-        placeholder="Пароль (минимум 6 символов)" class="search">
+      <input id="authEmail" type="email" placeholder="Электронная почта" class="search">
+      <input id="authPassword" type="password" placeholder="Пароль (минимум 6 символов)" class="search">
       <button id="registerBtn">Зарегистрироваться</button>
       <button id="loginBtn">Войти</button>
       <p id="profileInfo"></p>
@@ -134,96 +111,102 @@ function showPage(page) {
 
     const status = document.getElementById('authStatus');
 
-   document.getElementById('registerBtn').onclick = async () => {
-  const email = document.getElementById('authEmail').value.trim();
-  const password = document.getElementById('authPassword').value;
+    document.getElementById('registerBtn').onclick = async () => {
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
 
-  if (!email || password.length < 6) {
-    status.textContent = 'Введи почту и пароль от 6 символов.';
-    return;
-  }
+      if (!email || password.length < 6) {
+        status.textContent = 'Введи почту и пароль от 6 символов.';
+        return;
+      }
 
-  status.textContent = 'Регистрируем...';
+      status.textContent = 'Регистрируем...';
 
-  try {
-    const result = await Promise.race([
-      supabase.auth.signUp({ email, password }),
-      new Promise((_, reject) =>
-        setTimeout(() => reject(new Error(
-          'Превышено время ожидания. Проверь подключение.'
-        )), 15000)
-      )
-    ]);
+      try {
+        const result = await Promise.race([
+          supabase.auth.signUp({ email, password }),
+          new Promise((_, reject) =>
+            setTimeout(() => reject(new Error(
+              'Превышено время ожидания. Проверь подключение.'
+            )), 15000)
+          )
+        ]);
 
-    if (result.error) {
-      status.textContent = 'Ошибка: ' + result.error.message;
-      return;
-    }
+        if (result.error) {
+          status.textContent = 'Ошибка: ' + result.error.message;
+          return;
+        }
 
-    status.textContent = 'Проверь почту и подтверди регистрацию.';
+        status.textContent = 'Проверь почту и подтверди регистрацию.';
 
-  } catch (error) {
-    status.textContent = 'Ошибка: ' + error.message;
-  }
-}; 
-  
+      } catch (error) {
+        status.textContent = 'Ошибка: ' + error.message;
+      }
+    };
+
     document.getElementById('loginBtn').onclick = async () => {
       const email = document.getElementById('authEmail').value.trim();
       const password = document.getElementById('authPassword').value;
 
       status.textContent = 'Входим...';
 
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: email,
-        password: password
-      });
+      try {
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email,
+          password
+        });
 
-      if (error) {
-        status.textContent = error.message;
-        return;
-      }
-
-      const user = data.user;
-
-      let { data: profile, error: readError } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('user_id', user.id)
-        .maybeSingle();
-
-      if (readError) {
-        status.textContent = readError.message;
-        return;
-      }
-
-      if (!profile) {
-        const { data: created, error: createError } = await supabase
-          .from('profiles')
-          .insert({
-            user_id: user.id,
-            username: email.split('@')[0],
-            email: email,
-            balance: 0,
-            currency: 'RUB'
-          })
-          .select()
-          .single();
-
-        if (createError) {
-          status.textContent = createError.message;
+        if (error) {
+          status.textContent = error.message;
           return;
         }
 
-        profile = created;
-      }
+        const user = data.user;
 
-      status.textContent = 'Ты вошёл в ZUMPLAY!';
-      document.getElementById('profileInfo').textContent =
-        'Почта: ' + profile.email +
-        ' | Баланс: ' + profile.balance + ' ' + profile.currency;
+        let { data: profile, error: readError } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('user_id', user.id)
+          .maybeSingle();
+
+        if (readError) {
+          status.textContent = readError.message;
+          return;
+        }
+
+        if (!profile) {
+          const { data: created, error: createError } = await supabase
+            .from('profiles')
+            .insert({
+              user_id: user.id,
+              username: email.split('@')[0],
+              email: email,
+              balance: 0,
+              currency: 'RUB'
+            })
+            .select()
+            .single();
+
+          if (createError) {
+            status.textContent = createError.message;
+            return;
+          }
+
+          profile = created;
+        }
+
+        status.textContent = 'Ты вошёл в ZUMPLAY!';
+        document.getElementById('profileInfo').textContent =
+          'Почта: ' + profile.email +
+          ' | Баланс: ' + profile.balance + ' ' + profile.currency;
+
+      } catch (error) {
+        status.textContent = 'Ошибка: ' + error.message;
+      }
     };
 
     return;
+
   } else if (page === 'Каталог') {
     document.querySelector('.grid').scrollIntoView({
       behavior: 'smooth'
@@ -238,18 +221,19 @@ function showPage(page) {
   openModal(content);
 
   const send = document.getElementById('sendProduct');
+
   send.onclick = () => {
-    const name = document.getElementById('productName').value.trim();
-    const price = document.getElementById('productPrice').value;const currency = document.getElementById('productCurrency').value;
-const photos = document.getElementById('productPhotos').files;
-
-if (photos.length === 0) {
-  result.textContent = 'Добавь хотя бы одну фотографию товара.';
-  return;
-}
-    const desc = document.getElementById('productDesc').value.trim(); 
-
     const result = document.getElementById('sellResult');
+    const name = document.getElementById('productName').value.trim();
+    const price = document.getElementById('productPrice').value;
+    const currency = document.getElementById('productCurrency').value;
+    const photos = document.getElementById('productPhotos').files;
+    const desc = document.getElementById('productDesc').value.trim();
+
+    if (photos.length === 0) {
+      result.textContent = 'Добавь хотя бы одну фотографию товара.';
+      return;
+    }
 
     if (!name || !price || Number(price) <= 0 || !desc) {
       result.textContent = 'Заполни все поля правильно.';
@@ -257,11 +241,10 @@ if (photos.length === 0) {
     }
 
     result.textContent =
-     result.textContent =
-  'Заявка подготовлена! Цена: ' + price + ' ' +
-  (currency === 'RUB' ? '₽' : '€') +
-  '. Фотографий: ' + photos.length +
-  '. Публикация пока не подключена.'; 
+      'Заявка подготовлена! Цена: ' + price + ' ' +
+      (currency === 'RUB' ? '₽' : '€') +
+      '. Фотографий: ' + photos.length +
+      '. Публикация пока не подключена.';
   };
 }
 
@@ -301,8 +284,7 @@ search.addEventListener('input', () => {
 
   cards.forEach(card => {
     card.style.display =
-      card.textContent.toLowerCase().includes(query)
-      ? '' : 'none';
+      card.textContent.toLowerCase().includes(query) ? '' : 'none';
   });
 });
 
@@ -317,16 +299,5 @@ if (window.Telegram?.WebApp) {
 }
 </script>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-<script>
-const SUPABASE_URL = 'https://qhdwyjjvfilqrbmkxtnu.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_t7rqA5ftyBdFmI_INRgHYQ_Ke1lMm18';
-
-const supabase = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
-</script>
 </body>
 </html>
