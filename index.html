@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -60,20 +61,53 @@ section{padding-bottom:85px}
 <span>Профиль</span>
 </nav>
 
-<!-- Подключение Supabase: только один раз -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+// Настройки Supabase
 const SUPABASE_URL = 'https://qhdwyjjvfilqrbmkxtnu.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_t7rqA5ftyBdFmI_INRgHYQ_Ke1lMm18';
 
-const supabase = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
-</script>
+// Загружаем библиотеку с резервного адреса,
+// если первый адрес не сработает.
+function loadSupabaseScript(url) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = url;
+    script.onload = resolve;
+    script.onerror = () => reject(new Error('Не удалось загрузить библиотеку'));
+    document.head.appendChild(script);
+  });
+}
 
-<!-- Основной код магазина -->
-<script>
+const supabaseReady = (async () => {
+  if (!window.supabase?.createClient) {
+    try {
+      await loadSupabaseScript(
+        'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'
+      );
+    } catch (error) {
+      await loadSupabaseScript(
+        'https://unpkg.com/@supabase/supabase-js@2'
+      );
+    }
+  }
+
+  if (!window.supabase?.createClient) {
+    throw new Error('Библиотека Supabase не загрузилась');
+  }
+
+  const client = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+  );
+
+  if (!client.auth) {
+    throw new Error('Не удалось создать подключение Supabase');
+  }
+
+  return client;
+})();
+
+// Основной код магазина
 const navItems = document.querySelectorAll('nav span');
 const search = document.querySelector('.search');
 const cards = document.querySelectorAll('.item');
@@ -120,9 +154,13 @@ function showPage(page) {
         return;
       }
 
-      status.textContent = 'Регистрируем...';
+      status.textContent = 'Подключаемся...';
 
       try {
+        const supabase = await supabaseReady;
+
+        status.textContent = 'Регистрируем...';
+
         const { data, error } = await supabase.auth.signUp({
           email,
           password
@@ -136,7 +174,7 @@ function showPage(page) {
         status.textContent = 'Проверь почту и подтверди регистрацию.';
 
       } catch (error) {
-        status.textContent = 'Ошибка: ' + error.message;
+        status.textContent = 'Ошибка подключения: ' + error.message;
       }
     };
 
@@ -149,9 +187,13 @@ function showPage(page) {
         return;
       }
 
-      status.textContent = 'Входим...';
+      status.textContent = 'Подключаемся...';
 
       try {
+        const supabase = await supabaseReady;
+
+        status.textContent = 'Входим...';
+
         const { data, error } = await supabase.auth.signInWithPassword({
           email,
           password
@@ -203,7 +245,7 @@ function showPage(page) {
           ' | Баланс: ' + profile.balance + ' ' + profile.currency;
 
       } catch (error) {
-        status.textContent = 'Ошибка: ' + error.message;
+        status.textContent = 'Ошибка подключения: ' + error.message;
       }
     };
 
