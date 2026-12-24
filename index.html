@@ -124,7 +124,7 @@ function showPage(page) {
 
       try {
         const result = await Promise.race([
-          supabase.auth.signUp({ email, password }),
+          window.supabaseClient.auth.signUp({ email, password }),
           new Promise((_, reject) =>
             setTimeout(() => reject(new Error(
               'Превышено время ожидания. Проверь подключение.'
@@ -151,7 +151,7 @@ function showPage(page) {
       status.textContent = 'Входим...';
 
       try {
-        const { data, error } = await supabase.auth.signInWithPassword({
+       const { data, error } = await window.supabaseClient.auth.signInWithPassword({ 
           email,
           password
         });
@@ -163,7 +163,7 @@ function showPage(page) {
 
         const user = data.user;
 
-        let { data: profile, error: readError } = await supabase
+        let { data: profile, error: readError } = await window.supabaseClient.
           .from('profiles')
           .select('*')
           .eq('user_id', user.id)
@@ -175,7 +175,7 @@ function showPage(page) {
         }
 
         if (!profile) {
-          const { data: created, error: createError } = await supabase
+          const { data: created, error: createError } = await window.supabaseClient.
             .from('profiles')
             .insert({
               user_id: user.id,
@@ -298,6 +298,15 @@ if (window.Telegram?.WebApp) {
   window.Telegram.WebApp.ready();
 }
 </script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = 'https://qhdwyjjvfilqrbmkxtnu.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_t7rqA5ftyBdFmI_INRgHYQ_Ke1lMm18';
 
+window.supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+</script>
 </body>
 </html>
