@@ -94,6 +94,121 @@ section{padding-bottom:85px}
 
 <nav><span>Главная</span><span>Каталог</span><span>Продать</span><span>Профиль</span></nav>
 
+<script>
+const navItems = document.querySelectorAll('nav span');
+const search = document.querySelector('.search');
+const cards = document.querySelectorAll('.item');
+
+function showPage(page) {
+  let content = '';
+
+  if (page === 'Продать') {
+    content = `
+      <h2>Продать товар</h2>
+      <p>Создай своё объявление на ZUMPLAY</p>
+      <input id="productName" placeholder="Название товара" class="search">
+      <input id="productPrice" type="number" placeholder="Цена в €" class="search">
+      <textarea id="productDesc" placeholder="Описание товара" class="search"></textarea>
+      <button id="sendProduct">Создать объявление</button>
+      <p id="sellResult"></p>
+    `;
+  } else if (page === 'Профиль') {
+    const user = window.Telegram?.WebApp?.initDataUnsafe?.user;
+    content = `
+      <h2>Мой профиль</h2>
+      <p id="userInfo"></p>
+      <p>Баланс: 0 €</p>
+      <p>Мои объявления: 0</p>
+    `;
+    openModal(content);
+    document.getElementById('userInfo').textContent =
+      user ? (user.first_name || 'Пользователь') +
+      (user.username ? ' @' + user.username : '') :
+      'Открой приложение через Telegram для определения профиля.';
+    return;
+  } else if (page === 'Каталог') {
+    document.querySelector('.grid').scrollIntoView({
+      behavior: 'smooth'
+    });
+    return;
+  } else {
+    closeModal();
+    window.scrollTo({top: 0, behavior: 'smooth'});
+    return;
+  }
+
+  openModal(content);
+
+  const send = document.getElementById('sendProduct');
+  send.onclick = () => {
+    const name = document.getElementById('productName').value.trim();
+    const price = document.getElementById('productPrice').value;
+    const desc = document.getElementById('productDesc').value.trim();
+
+    const result = document.getElementById('sellResult');
+
+    if (!name || !price || Number(price) <= 0 || !desc) {
+      result.textContent = 'Заполни все поля правильно.';
+      return;
+    }
+
+    result.textContent =
+      'Заявка подготовлена! Публикация пока не подключена.';
+  };
+}
+
+function openModal(content) {
+  closeModal();
+
+  const modal = document.createElement('div');
+  modal.id = 'zumModal';
+  modal.style.cssText =
+    'position:fixed;inset:0;background:#090710;z-index:9999;' +
+    'padding:35px 20px;overflow:auto;color:white';
+
+  modal.innerHTML = `
+    <button id="closeZum" style="width:auto;padding:12px 25px">
+      ✕ Закрыть
+    </button>
+    <div style="max-width:600px;margin:25px auto">
+      ${content}
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+  document.getElementById('closeZum').onclick = closeModal;
+}
+
+function closeModal() {
+  document.getElementById('zumModal')?.remove();
+}
+
+navItems.forEach(item => {
+  item.style.cursor = 'pointer';
+  item.onclick = () => showPage(item.textContent.trim());
+});
+
+search.addEventListener('input', () => {
+  const query = search.value.toLowerCase();
+
+  cards.forEach(card => {
+    card.style.display =
+      card.textContent.toLowerCase().includes(query)
+      ? '' : 'none';
+  });
+});
+
+document.querySelectorAll('.item button').forEach(button => {
+  button.onclick = () => {
+    alert('Этот раздел ZUMPLAY скоро будет доступен!');
+  };
+});
+
+if (window.Telegram?.WebApp) {
+  window.Telegram.WebApp.ready();
+}
+</script>
+
 </body>
 
 </html>
