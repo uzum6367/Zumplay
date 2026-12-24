@@ -107,7 +107,12 @@ function showPage(page) {
       <h2>Продать товар</h2>
       <p>Создай своё объявление на ZUMPLAY</p>
       <input id="productName" placeholder="Название товара" class="search">
-      <input id="productPrice" type="number" placeholder="Цена в €" class="search">
+      <input id="productPrice" type="number" placeholder="Цена в €" class="search"> | <select id="productCurrency">
+  <option value="RUB">₽ Рубли</option>
+  <option value="EUR">€ Евро</option>
+</select>
+
+<input id="productPhotos" type="file" accept="image/*" multiple>
       <textarea id="productDesc" placeholder="Описание товара" class="search"></textarea>
       <button id="sendProduct">Создать объявление</button>
       <p id="sellResult"></p>
@@ -142,8 +147,14 @@ function showPage(page) {
   const send = document.getElementById('sendProduct');
   send.onclick = () => {
     const name = document.getElementById('productName').value.trim();
-    const price = document.getElementById('productPrice').value;
-    const desc = document.getElementById('productDesc').value.trim();
+    const price = document.getElementById('productPrice').value;const currency = document.getElementById('productCurrency').value;
+const photos = document.getElementById('productPhotos').files;
+
+if (photos.length === 0) {
+  result.textContent = 'Добавь хотя бы одну фотографию товара.';
+  return;
+}
+    const desc = document.getElementById('productDesc').value.trim(); 
 
     const result = document.getElementById('sellResult');
 
@@ -153,7 +164,11 @@ function showPage(page) {
     }
 
     result.textContent =
-      'Заявка подготовлена! Публикация пока не подключена.';
+     result.textContent =
+  'Заявка подготовлена! Цена: ' + price + ' ' +
+  (currency === 'RUB' ? '₽' : '€') +
+  '. Фотографий: ' + photos.length +
+  '. Публикация пока не подключена.'; 
   };
 }
 
