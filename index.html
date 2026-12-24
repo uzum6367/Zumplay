@@ -60,7 +60,7 @@ section{padding-bottom:85px}
 <span>Профиль</span>
 </nav>
 
-<!-- Сначала подключаем Supabase и создаём клиент -->
+<!-- Подключение Supabase: только один раз -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL = 'https://qhdwyjjvfilqrbmkxtnu.supabase.co';
@@ -123,17 +123,13 @@ function showPage(page) {
       status.textContent = 'Регистрируем...';
 
       try {
-        const result = await Promise.race([
-          window.supabaseClient.auth.signUp({ email, password }),
-          new Promise((_, reject) =>
-            setTimeout(() => reject(new Error(
-              'Превышено время ожидания. Проверь подключение.'
-            )), 15000)
-          )
-        ]);
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password
+        });
 
-        if (result.error) {
-          status.textContent = 'Ошибка: ' + result.error.message;
+        if (error) {
+          status.textContent = 'Ошибка: ' + error.message;
           return;
         }
 
@@ -148,10 +144,15 @@ function showPage(page) {
       const email = document.getElementById('authEmail').value.trim();
       const password = document.getElementById('authPassword').value;
 
+      if (!email || !password) {
+        status.textContent = 'Введи почту и пароль.';
+        return;
+      }
+
       status.textContent = 'Входим...';
 
       try {
-       const { data, error } = await window.supabaseClient.auth.signInWithPassword({ 
+        const { data, error } = await supabase.auth.signInWithPassword({
           email,
           password
         });
@@ -163,7 +164,7 @@ function showPage(page) {
 
         const user = data.user;
 
-        let { data: profile, error: readError } = await window.supabaseClient.
+        let { data: profile, error: readError } = await supabase
           .from('profiles')
           .select('*')
           .eq('user_id', user.id)
@@ -175,7 +176,7 @@ function showPage(page) {
         }
 
         if (!profile) {
-          const { data: created, error: createError } = await window.supabaseClient.
+          const { data: created, error: createError } = await supabase
             .from('profiles')
             .insert({
               user_id: user.id,
@@ -196,6 +197,7 @@ function showPage(page) {
         }
 
         status.textContent = 'Ты вошёл в ZUMPLAY!';
+
         document.getElementById('profileInfo').textContent =
           'Почта: ' + profile.email +
           ' | Баланс: ' + profile.balance + ' ' + profile.currency;
@@ -298,15 +300,6 @@ if (window.Telegram?.WebApp) {
   window.Telegram.WebApp.ready();
 }
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-const SUPABASE_URL = 'https://qhdwyjjvfilqrbmkxtnu.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_t7rqA5ftyBdFmI_INRgHYQ_Ke1lMm18';
 
-window.supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
-</script>
 </body>
 </html>
