@@ -30,11 +30,12 @@ section{padding-bottom:85px}
 .account-card{background:#171121;border:1px solid #51316c;border-radius:14px;padding:16px;margin-top:15px}
 .muted{color:#aaa;font-size:13px;line-height:1.5}
 .danger{background:#8c263c}
+.owner-button{background:#6333a0;border:1px solid #c77dff}
+.owner-card{background:#171121;border:1px solid #7544a0;border-radius:14px;padding:16px;margin:12px 0}
 </style>
 </head>
 
 <body>
-
 <header>
 <div class="logo">ZUMPLAY</div>
 <p>ТВОЙ МИР ИГРОВЫХ ТОВАРОВ</p>
@@ -44,11 +45,8 @@ section{padding-bottom:85px}
 <section>
 <h1>Покупай и <span>продавай</span></h1>
 <p class="intro">Игровые предметы, товары и цифровые предложения в одном месте.</p>
-
 <input class="search" placeholder="Поиск игровых товаров...">
-
 <h2>Каталог</h2>
-
 <div class="grid">
 <div class="item"><div>🎮</div><h3>Игровые предметы</h3><p>Предметы и наборы</p><div class="price">Скоро</div><button>Открыть</button></div>
 <div class="item"><div>💎</div><h3>Валюта</h3><p>Игровые монеты</p><div class="price">Скоро</div><button>Открыть</button></div>
@@ -82,13 +80,9 @@ function loadSupabaseScript(url) {
 const supabaseReady = (async () => {
   if (!window.supabase?.createClient) {
     try {
-      await loadSupabaseScript(
-        'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'
-      );
+      await loadSupabaseScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
     } catch (error) {
-      await loadSupabaseScript(
-        'https://unpkg.com/@supabase/supabase-js@2'
-      );
+      await loadSupabaseScript('https://unpkg.com/@supabase/supabase-js@2');
     }
   }
 
@@ -123,7 +117,6 @@ async function getProfile(user) {
     .maybeSingle();
 
   if (error) throw error;
-
   if (data) return data;
 
   const { data: created, error: createError } = await supabase
@@ -139,45 +132,31 @@ async function getProfile(user) {
     .single();
 
   if (createError) throw createError;
-
   return created;
 }
 
 async function restoreSession() {
   try {
     const supabase = await supabaseReady;
-
     const { data, error } = await supabase.auth.getSession();
-
     if (error) throw error;
 
     currentUser = data.session?.user || null;
-
-    if (currentUser) {
-      currentProfile = await getProfile(currentUser);
-    }
+    if (currentUser) currentProfile = await getProfile(currentUser);
   } catch (error) {
     console.error('Ошибка восстановления сессии:', error.message);
   }
 }
 
-// Следим за входом, выходом и обновлением сессии
 async function setupAuthListener() {
   const supabase = await supabaseReady;
 
-  const { data } = supabase.auth.onAuthStateChange(
-    (event, session) => {
-      currentUser = session?.user || null;
+  const { data } = supabase.auth.onAuthStateChange((event, session) => {
+    currentUser = session?.user || null;
 
-      if (!currentUser) {
-        currentProfile = null;
-      }
-
-      if (event === 'SIGNED_OUT') {
-        closeModal();
-      }
-    }
-  );
+    if (!currentUser) currentProfile = null;
+    if (event === 'SIGNED_OUT') closeModal();
+  });
 
   authListener = data.subscription;
 }
@@ -220,8 +199,7 @@ function showPage(page) {
         return;
       }
 
-      if (!photos.length || !name || !price ||
-          Number(price) <= 0 || !desc) {
+      if (!photos.length || !name || !price || Number(price) <= 0 || !desc) {
         result.textContent = 'Заполни все поля и добавь фотографию.';
         return;
       }
@@ -236,17 +214,13 @@ function showPage(page) {
   } else if (page === 'Профиль') {
     openProfile();
     return;
-
   } else if (page === 'Каталог') {
     closeModal();
-    document.querySelector('.grid').scrollIntoView({
-      behavior: 'smooth'
-    });
+    document.querySelector('.grid').scrollIntoView({behavior:'smooth'});
     return;
-
   } else {
     closeModal();
-    window.scrollTo({top: 0, behavior: 'smooth'});
+    window.scrollTo({top:0,behavior:'smooth'});
     return;
   }
 }
@@ -269,7 +243,6 @@ async function openProfile() {
 
     if (currentUser) {
       currentProfile = await getProfile(currentUser);
-
       status.textContent = 'Ты вошёл в ZUMPLAY!';
 
       profileContent.innerHTML = `
@@ -280,12 +253,10 @@ async function openProfile() {
           <p class="muted">Твой аккаунт сохранён. При следующем открытии ZUMPLAY вход будет восстановлен автоматически.</p>
         </div>
 
+        <div id="ownerButtonArea"></div>
+
         <button id="logoutBtn">Выйти из аккаунта</button>
-
-        <button id="deleteAccountBtn" class="danger">
-          Удалить аккаунт
-        </button>
-
+        <button id="deleteAccountBtn" class="danger">Удалить аккаунт</button>
         <p id="accountMessage" class="muted"></p>
       `;
 
@@ -296,11 +267,15 @@ async function openProfile() {
         (currentProfile.balance || 0) + ' ' +
         (currentProfile.currency || 'RUB');
 
+      if (currentProfile.role === 'owner') {
+        document.getElementById('ownerButtonArea').innerHTML =
+          '<button id="ownerPanelBtn" class="owner-button">👑 Панель владельца</button>';
+
+        document.getElementById('ownerPanelBtn').onclick = openOwnerPanel;
+      }
+
       document.getElementById('logoutBtn').onclick = logout;
-
-      document.getElementById('deleteAccountBtn').onclick =
-        deleteAccount;
-
+      document.getElementById('deleteAccountBtn').onclick = deleteAccount;
       return;
     }
 
@@ -311,16 +286,54 @@ async function openProfile() {
   }
 }
 
+function openOwnerPanel() {
+  if (!currentUser || currentProfile?.role !== 'owner') {
+    alert('Нет доступа к панели владельца.');
+    return;
+  }
+
+  openModal(`
+    <h2>👑 Панель владельца ZUMPLAY</h2>
+    <p class="muted">Управление маркетплейсом</p>
+
+    <div class="owner-card">
+      <h3>💰 Баланс владельца</h3>
+      <h2 id="ownerBalance"></h2>
+      <p class="muted">Здесь будет отображаться комиссия с успешных продаж.</p>
+    </div>
+
+    <div class="owner-card">
+      <h3>📊 Комиссия платформы</h3>
+      <h2>10%</h2>
+      <p class="muted">Комиссия будет зачисляться владельцу после подтверждения оплаты заказа.</p>
+    </div>
+
+    <div class="owner-card">
+      <h3>👥 Пользователи</h3>
+      <p>Поиск пользователей, предупреждения и блокировки.</p>
+      <p class="muted">Управление пользователями подключим следующим этапом.</p>
+    </div>
+
+    <div class="owner-card">
+      <h3>🛡️ Модерация</h3>
+      <p>Проверка объявлений и управление модераторами.</p>
+      <p class="muted">Инструменты модерации подключим следующим этапом.</p>
+    </div>
+
+    <p class="muted">Панель пока в начальной версии. Финансовые операции и управление аккаунтами должны выполняться через защищённый сервер.</p>
+  `);
+
+  document.getElementById('ownerBalance').textContent =
+    (currentProfile.balance || 0) + ' ' +
+    (currentProfile.currency || 'RUB');
+}
+
 function showLoginForm(status, profileContent) {
   status.textContent = 'Войди или зарегистрируйся по почте';
 
   profileContent.innerHTML = `
-    <input id="authEmail" type="email"
-      placeholder="Электронная почта" class="search">
-
-    <input id="authPassword" type="password"
-      placeholder="Пароль (минимум 6 символов)" class="search">
-
+    <input id="authEmail" type="email" placeholder="Электронная почта" class="search">
+    <input id="authPassword" type="password" placeholder="Пароль (минимум 6 символов)" class="search">
     <button id="registerBtn">Зарегистрироваться</button>
     <button id="loginBtn">Войти</button>
   `;
@@ -338,17 +351,11 @@ function showLoginForm(status, profileContent) {
 
     try {
       const supabase = await supabaseReady;
-
-      const { error } = await supabase.auth.signUp({
-        email,
-        password
-      });
-
+      const { error } = await supabase.auth.signUp({email,password});
       if (error) throw error;
 
       status.textContent =
         'Проверь почту и подтверди регистрацию. После подтверждения войди в аккаунт.';
-
     } catch (error) {
       status.textContent = 'Ошибка: ' + error.message;
     }
@@ -367,19 +374,11 @@ function showLoginForm(status, profileContent) {
 
     try {
       const supabase = await supabaseReady;
-
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password
-      });
-
+      const { data, error } = await supabase.auth.signInWithPassword({email,password});
       if (error) throw error;
 
       currentUser = data.user;
       currentProfile = await getProfile(currentUser);
-
-      status.textContent = 'Успешный вход!';
-
       openProfile();
 
     } catch (error) {
@@ -389,33 +388,23 @@ function showLoginForm(status, profileContent) {
 }
 
 async function logout() {
-  if (!confirm('Ты действительно хочешь выйти из аккаунта?')) {
-    return;
-  }
+  if (!confirm('Ты действительно хочешь выйти из аккаунта?')) return;
 
   try {
     const supabase = await supabaseReady;
-
     const { error } = await supabase.auth.signOut();
-
     if (error) throw error;
 
     currentUser = null;
     currentProfile = null;
-
     openProfile();
-
   } catch (error) {
     alert('Ошибка выхода: ' + error.message);
   }
 }
 
-
 async function deleteAccount() {
-  const confirmation = prompt(
-    'Для удаления аккаунта напиши УДАЛИТЬ'
-  );
-
+  const confirmation = prompt('Для удаления аккаунта напиши УДАЛИТЬ');
   if (confirmation !== 'УДАЛИТЬ') return;
 
   const message = document.getElementById('accountMessage');
@@ -423,35 +412,20 @@ async function deleteAccount() {
 
   try {
     const supabase = await supabaseReady;
-
-    const { data: sessionData, error: sessionError } =
-      await supabase.auth.getSession();
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
 
     if (sessionError) throw sessionError;
-
     const session = sessionData.session;
+    if (!session) throw new Error('Сначала войди в аккаунт.');
 
-    if (!session) {
-      throw new Error('Сначала войди в аккаунт.');
-    }
-
-    const { data, error } = await supabase.functions.invoke(
-      'delete-account',
-      {
-        headers: {
-          Authorization: `Bearer ${session.access_token}`
-        }
-      }
-    );
+    const { data, error } = await supabase.functions.invoke('delete-account', {
+      headers: {Authorization: `Bearer ${session.access_token}`}
+    });
 
     if (error) throw error;
+    if (!data?.success) throw new Error(data?.error || 'Не удалось удалить аккаунт.');
 
-    if (!data?.success) {
-      throw new Error(data?.error || 'Не удалось удалить аккаунт.');
-    }
-
-    await supabase.auth.signOut({ scope: 'local' });
-
+    await supabase.auth.signOut({scope:'local'});
     currentUser = null;
     currentProfile = null;
 
@@ -464,7 +438,6 @@ async function deleteAccount() {
   }
 }
 
-
 function openModal(content) {
   closeModal();
 
@@ -475,12 +448,8 @@ function openModal(content) {
     'padding:35px 20px;overflow:auto;color:white';
 
   modal.innerHTML = `
-    <button id="closeZum" style="width:auto;padding:12px 25px">
-      ✕ Закрыть
-    </button>
-    <div style="max-width:600px;margin:25px auto">
-      ${content}
-    </div>
+    <button id="closeZum" style="width:auto;padding:12px 25px">✕ Закрыть</button>
+    <div style="max-width:600px;margin:25px auto">${content}</div>
   `;
 
   document.body.appendChild(modal);
@@ -498,17 +467,13 @@ navItems.forEach(item => {
 
 search.addEventListener('input', () => {
   const query = search.value.toLowerCase();
-
   cards.forEach(card => {
-    card.style.display =
-      card.textContent.toLowerCase().includes(query) ? '' : 'none';
+    card.style.display = card.textContent.toLowerCase().includes(query) ? '' : 'none';
   });
 });
 
 document.querySelectorAll('.item button').forEach(button => {
-  button.onclick = () => {
-    alert('Этот раздел ZUMPLAY скоро будет доступен!');
-  };
+  button.onclick = () => alert('Этот раздел ZUMPLAY скоро будет доступен!');
 });
 
 async function startZumplay() {
@@ -527,6 +492,5 @@ if (window.Telegram?.WebApp) {
   window.Telegram.WebApp.ready();
 }
 </script>
-
 </body>
 </html>
