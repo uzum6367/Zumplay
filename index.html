@@ -23,9 +23,13 @@ h1 span{color:#c77dff}
 .item p{color:#aaa;font-size:13px}
 .price{color:#d18aff;font-weight:bold}
 button{background:#9c4dce;color:white;border:0;border-radius:10px;padding:12px;width:100%;font-weight:bold;margin-top:10px}
+button:disabled{opacity:.5}
 nav{display:flex;justify-content:space-around;position:fixed;bottom:0;left:0;right:0;background:#140e20;padding:15px 4px;border-top:1px solid #392052;font-size:12px}
 nav span{color:#d18aff}
 section{padding-bottom:85px}
+.account-card{background:#171121;border:1px solid #51316c;border-radius:14px;padding:16px;margin-top:15px}
+.muted{color:#aaa;font-size:13px;line-height:1.5}
+.danger{background:#8c263c}
 </style>
 </head>
 
@@ -62,12 +66,9 @@ section{padding-bottom:85px}
 </nav>
 
 <script>
-// Настройки Supabase
 const SUPABASE_URL = 'https://qhdwyjjvfilqrbmkxtnu.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_t7rqA5ftyBdFmI_INRgHYQ_Ke1lMm18';
 
-// Загружаем библиотеку с резервного адреса,
-// если первый адрес не сработает.
 function loadSupabaseScript(url) {
   return new Promise((resolve, reject) => {
     const script = document.createElement('script');
@@ -95,19 +96,92 @@ const supabaseReady = (async () => {
     throw new Error('Библиотека Supabase не загрузилась');
   }
 
-  const client = window.supabase.createClient(
+  return window.supabase.createClient(
     SUPABASE_URL,
-    SUPABASE_KEY
+    SUPABASE_KEY,
+    {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true
+      }
+    }
   );
-
-  if (!client.auth) {
-    throw new Error('Не удалось создать подключение Supabase');
-  }
-
-  return client;
 })();
 
-// Основной код магазина
+let currentUser = null;
+let currentProfile = null;
+let authListener = null;
+
+async function getProfile(user) {
+  const supabase = await supabaseReady;
+
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('user_id', user.id)
+    .maybeSingle();
+
+  if (error) throw error;
+
+  if (data) return data;
+
+  const { data: created, error: createError } = await supabase
+    .from('profiles')
+    .insert({
+      user_id: user.id,
+      username: user.email?.split('@')[0] || 'Игрок',
+      email: user.email,
+      balance: 0,
+      currency: 'RUB'
+    })
+    .select()
+    .single();
+
+  if (createError) throw createError;
+
+  return created;
+}
+
+async function restoreSession() {
+  try {
+    const supabase = await supabaseReady;
+
+    const { data, error } = await supabase.auth.getSession();
+
+    if (error) throw error;
+
+    currentUser = data.session?.user || null;
+
+    if (currentUser) {
+      currentProfile = await getProfile(currentUser);
+    }
+  } catch (error) {
+    console.error('Ошибка восстановления сессии:', error.message);
+  }
+}
+
+// Следим за входом, выходом и обновлением сессии
+async function setupAuthListener() {
+  const supabase = await supabaseReady;
+
+  const { data } = supabase.auth.onAuthStateChange(
+    (event, session) => {
+      currentUser = session?.user || null;
+
+      if (!currentUser) {
+        currentProfile = null;
+      }
+
+      if (event === 'SIGNED_OUT') {
+        closeModal();
+      }
+    }
+  );
+
+  authListener = data.subscription;
+}
+
 const navItems = document.querySelectorAll('nav span');
 const search = document.querySelector('.search');
 const cards = document.querySelectorAll('.item');
@@ -130,166 +204,247 @@ function showPage(page) {
       <button id="sendProduct">Создать объявление</button>
       <p id="sellResult"></p>
     `;
-  } else if (page === 'Профиль') {
-    content = `
-      <h2>Мой профиль</h2>
-      <p id="authStatus">Войди или зарегистрируйся по почте</p>
-      <input id="authEmail" type="email" placeholder="Электронная почта" class="search">
-      <input id="authPassword" type="password" placeholder="Пароль (минимум 6 символов)" class="search">
-      <button id="registerBtn">Зарегистрироваться</button>
-      <button id="loginBtn">Войти</button>
-      <p id="profileInfo"></p>
-    `;
 
     openModal(content);
 
-    const status = document.getElementById('authStatus');
+    document.getElementById('sendProduct').onclick = () => {
+      const result = document.getElementById('sellResult');
+      const name = document.getElementById('productName').value.trim();
+      const price = document.getElementById('productPrice').value;
+      const currency = document.getElementById('productCurrency').value;
+      const photos = document.getElementById('productPhotos').files;
+      const desc = document.getElementById('productDesc').value.trim();
 
-    document.getElementById('registerBtn').onclick = async () => {
-      const email = document.getElementById('authEmail').value.trim();
-      const password = document.getElementById('authPassword').value;
-
-      if (!email || password.length < 6) {
-        status.textContent = 'Введи почту и пароль от 6 символов.';
+      if (!currentUser) {
+        result.textContent = 'Сначала войди в аккаунт.';
         return;
       }
 
-      status.textContent = 'Подключаемся...';
-
-      try {
-        const supabase = await supabaseReady;
-
-        status.textContent = 'Регистрируем...';
-
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password
-        });
-
-        if (error) {
-          status.textContent = 'Ошибка: ' + error.message;
-          return;
-        }
-
-        status.textContent = 'Проверь почту и подтверди регистрацию.';
-
-      } catch (error) {
-        status.textContent = 'Ошибка подключения: ' + error.message;
-      }
-    };
-
-    document.getElementById('loginBtn').onclick = async () => {
-      const email = document.getElementById('authEmail').value.trim();
-      const password = document.getElementById('authPassword').value;
-
-      if (!email || !password) {
-        status.textContent = 'Введи почту и пароль.';
+      if (!photos.length || !name || !price ||
+          Number(price) <= 0 || !desc) {
+        result.textContent = 'Заполни все поля и добавь фотографию.';
         return;
       }
 
-      status.textContent = 'Подключаемся...';
-
-      try {
-        const supabase = await supabaseReady;
-
-        status.textContent = 'Входим...';
-
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email,
-          password
-        });
-
-        if (error) {
-          status.textContent = error.message;
-          return;
-        }
-
-        const user = data.user;
-
-        let { data: profile, error: readError } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('user_id', user.id)
-          .maybeSingle();
-
-        if (readError) {
-          status.textContent = readError.message;
-          return;
-        }
-
-        if (!profile) {
-          const { data: created, error: createError } = await supabase
-            .from('profiles')
-            .insert({
-              user_id: user.id,
-              username: email.split('@')[0],
-              email: email,
-              balance: 0,
-              currency: 'RUB'
-            })
-            .select()
-            .single();
-
-          if (createError) {
-            status.textContent = createError.message;
-            return;
-          }
-
-          profile = created;
-        }
-
-        status.textContent = 'Ты вошёл в ZUMPLAY!';
-
-        document.getElementById('profileInfo').textContent =
-          'Почта: ' + profile.email +
-          ' | Баланс: ' + profile.balance + ' ' + profile.currency;
-
-      } catch (error) {
-        status.textContent = 'Ошибка подключения: ' + error.message;
-      }
+      result.textContent =
+        'Заявка подготовлена! Цена: ' + price + ' ' +
+        (currency === 'RUB' ? '₽' : '€') +
+        '. Фотографий: ' + photos.length +
+        '. Публикация пока не подключена.';
     };
 
+  } else if (page === 'Профиль') {
+    openProfile();
     return;
 
   } else if (page === 'Каталог') {
+    closeModal();
     document.querySelector('.grid').scrollIntoView({
       behavior: 'smooth'
     });
     return;
+
   } else {
     closeModal();
     window.scrollTo({top: 0, behavior: 'smooth'});
     return;
   }
+}
 
-  openModal(content);
+async function openProfile() {
+  openModal(`
+    <h2>Мой профиль</h2>
+    <p id="authStatus">Проверяем аккаунт...</p>
+    <div id="profileContent"></div>
+  `);
 
-  const send = document.getElementById('sendProduct');
+  const status = document.getElementById('authStatus');
+  const profileContent = document.getElementById('profileContent');
 
-  send.onclick = () => {
-    const result = document.getElementById('sellResult');
-    const name = document.getElementById('productName').value.trim();
-    const price = document.getElementById('productPrice').value;
-    const currency = document.getElementById('productCurrency').value;
-    const photos = document.getElementById('productPhotos').files;
-    const desc = document.getElementById('productDesc').value.trim();
+  try {
+    const supabase = await supabaseReady;
+    const { data } = await supabase.auth.getSession();
 
-    if (photos.length === 0) {
-      result.textContent = 'Добавь хотя бы одну фотографию товара.';
+    currentUser = data.session?.user || null;
+
+    if (currentUser) {
+      currentProfile = await getProfile(currentUser);
+
+      status.textContent = 'Ты вошёл в ZUMPLAY!';
+
+      profileContent.innerHTML = `
+        <div class="account-card">
+          <h3>👤 Твой аккаунт</h3>
+          <p>Почта: <span id="userEmail"></span></p>
+          <p>Баланс: <span id="userBalance"></span></p>
+          <p class="muted">Твой аккаунт сохранён. При следующем открытии ZUMPLAY вход будет восстановлен автоматически.</p>
+        </div>
+
+        <button id="logoutBtn">Выйти из аккаунта</button>
+
+        <button id="deleteAccountBtn" class="danger">
+          Удалить аккаунт
+        </button>
+
+        <p id="accountMessage" class="muted"></p>
+      `;
+
+      document.getElementById('userEmail').textContent =
+        currentProfile.email || currentUser.email;
+
+      document.getElementById('userBalance').textContent =
+        (currentProfile.balance || 0) + ' ' +
+        (currentProfile.currency || 'RUB');
+
+      document.getElementById('logoutBtn').onclick = logout;
+
+      document.getElementById('deleteAccountBtn').onclick =
+        deleteAccount;
+
       return;
     }
 
-    if (!name || !price || Number(price) <= 0 || !desc) {
-      result.textContent = 'Заполни все поля правильно.';
+    showLoginForm(status, profileContent);
+
+  } catch (error) {
+    status.textContent = 'Ошибка: ' + error.message;
+  }
+}
+
+function showLoginForm(status, profileContent) {
+  status.textContent = 'Войди или зарегистрируйся по почте';
+
+  profileContent.innerHTML = `
+    <input id="authEmail" type="email"
+      placeholder="Электронная почта" class="search">
+
+    <input id="authPassword" type="password"
+      placeholder="Пароль (минимум 6 символов)" class="search">
+
+    <button id="registerBtn">Зарегистрироваться</button>
+    <button id="loginBtn">Войти</button>
+  `;
+
+  document.getElementById('registerBtn').onclick = async () => {
+    const email = document.getElementById('authEmail').value.trim();
+    const password = document.getElementById('authPassword').value;
+
+    if (!email || password.length < 6) {
+      status.textContent = 'Введи почту и пароль от 6 символов.';
       return;
     }
 
-    result.textContent =
-      'Заявка подготовлена! Цена: ' + price + ' ' +
-      (currency === 'RUB' ? '₽' : '€') +
-      '. Фотографий: ' + photos.length +
-      '. Публикация пока не подключена.';
+    status.textContent = 'Регистрируем...';
+
+    try {
+      const supabase = await supabaseReady;
+
+      const { error } = await supabase.auth.signUp({
+        email,
+        password
+      });
+
+      if (error) throw error;
+
+      status.textContent =
+        'Проверь почту и подтверди регистрацию. После подтверждения войди в аккаунт.';
+
+    } catch (error) {
+      status.textContent = 'Ошибка: ' + error.message;
+    }
   };
+
+  document.getElementById('loginBtn').onclick = async () => {
+    const email = document.getElementById('authEmail').value.trim();
+    const password = document.getElementById('authPassword').value;
+
+    if (!email || !password) {
+      status.textContent = 'Введи почту и пароль.';
+      return;
+    }
+
+    status.textContent = 'Входим...';
+
+    try {
+      const supabase = await supabaseReady;
+
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      if (error) throw error;
+
+      currentUser = data.user;
+      currentProfile = await getProfile(currentUser);
+
+      status.textContent = 'Успешный вход!';
+
+      openProfile();
+
+    } catch (error) {
+      status.textContent = 'Ошибка: ' + error.message;
+    }
+  };
+}
+
+async function logout() {
+  if (!confirm('Ты действительно хочешь выйти из аккаунта?')) {
+    return;
+  }
+
+  try {
+    const supabase = await supabaseReady;
+
+    const { error } = await supabase.auth.signOut();
+
+    if (error) throw error;
+
+    currentUser = null;
+    currentProfile = null;
+
+    openProfile();
+
+  } catch (error) {
+    alert('Ошибка выхода: ' + error.message);
+  }
+}
+
+async function deleteAccount() {
+  const confirmation = prompt(
+    'Для удаления аккаунта напиши УДАЛИТЬ'
+  );
+
+  if (confirmation !== 'УДАЛИТЬ') return;
+
+  const message = document.getElementById('accountMessage');
+
+  message.textContent = 'Проверяем возможность удаления...';
+
+  try {
+    const supabase = await supabaseReady;
+
+    // Удаление выполняется только серверной функцией.
+    // Нельзя удалять аккаунты через публичный ключ браузера.
+
+    const { error } = await supabase.functions.invoke(
+      'delete-account'
+    );
+
+    if (error) throw error;
+
+    await supabase.auth.signOut();
+
+    currentUser = null;
+    currentProfile = null;
+
+    alert('Аккаунт удалён.');
+    openProfile();
+
+  } catch (error) {
+    message.textContent =
+      'Удаление пока не подключено. Необходимо настроить защищённую серверную функцию delete-account. Твои данные не удалены.';
+  }
 }
 
 function openModal(content) {
@@ -338,6 +493,18 @@ document.querySelectorAll('.item button').forEach(button => {
   };
 });
 
+async function startZumplay() {
+  try {
+    await supabaseReady;
+    await restoreSession();
+    await setupAuthListener();
+  } catch (error) {
+    console.error('Ошибка запуска ZUMPLAY:', error);
+  }
+}
+
+startZumplay();
+
 if (window.Telegram?.WebApp) {
   window.Telegram.WebApp.ready();
 }
@@ -345,4 +512,3 @@ if (window.Telegram?.WebApp) {
 
 </body>
 </html>
-
