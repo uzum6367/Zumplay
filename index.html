@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -479,6 +480,7 @@ async function openProfile() {
           <p class="muted">Твой аккаунт сохраняется. При следующем открытии вход восстановится автоматически.</p>
         </div>
         <div id="ownerButtonArea"></div>
+        <button id="myProductsBtn">📦 Мои объявления</button>
         <button id="logoutBtn">Выйти из аккаунта</button>
         <button id="deleteAccountBtn" class="danger">Удалить аккаунт</button>
         <p id="accountMessage" class="muted"></p>
@@ -499,6 +501,7 @@ async function openProfile() {
       }
 
       document.getElementById('logoutBtn').onclick = logout;
+      document.getElementById('myProductsBtn').onclick = openMyProducts;
       document.getElementById('deleteAccountBtn').onclick = deleteAccount;
       return;
     }
@@ -567,6 +570,135 @@ function showLoginForm(status, profileContent) {
       status.textContent = 'Ошибка: ' + error.message;
     }
   };
+}
+
+/* МОИ ОБЪЯВЛЕНИЯ */
+
+async function openMyProducts() {
+  if (!currentUser) {
+    alert('Сначала войди в аккаунт.');
+    return;
+  }
+
+  openModal(`
+    <h2>📦 Мои объявления</h2>
+    <p id="myProductsStatus" class="muted">Загружаем объявления...</p>
+    <div id="myProductsList"></div>
+  `);
+
+  await loadMyProducts();
+}
+
+async function loadMyProducts() {
+  const status = document.getElementById('myProductsStatus');
+  const list = document.getElementById('myProductsList');
+
+  if (!status || !list || !currentUser) return;
+
+  status.textContent = 'Загружаем объявления...';
+  list.replaceChildren();
+
+  try {
+    const supabase = await supabaseReady;
+
+    const { data, error } = await supabase
+      .from('products')
+      .select('id,title,description,price,currency,photos,status,created_at')
+      .eq('seller_id', currentUser.id)
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      status.textContent = 'У тебя пока нет объявлений.';
+      return;
+    }
+
+    status.textContent = 'Всего объявлений: ' + data.length;
+
+    data.forEach(product => {
+      const card = document.createElement('div');
+      card.className = 'product-card';
+
+      if (product.photos?.length) {
+        const img = document.createElement('img');
+        img.src = product.photos[0];
+        img.alt = 'Фотография товара';
+        card.appendChild(img);
+      }
+
+      const title = document.createElement('h3');
+      title.textContent = product.title;
+      card.appendChild(title);
+
+      const price = document.createElement('div');
+      price.className = 'product-price';
+      price.textContent = product.price + ' ' +
+        (product.currency === 'EUR' ? '€' : '₽');
+      card.appendChild(price);
+
+      const description = document.createElement('p');
+      description.textContent = product.description || '';
+      card.appendChild(description);
+
+      const productStatus = document.createElement('p');
+      productStatus.className = 'status';
+
+      const statuses = {
+        published: '✅ Опубликовано',
+        pending: '🛡️ На проверке',
+        rejected: '❌ Отклонено'
+      };
+
+      productStatus.textContent =
+        statuses[product.status] || product.status;
+
+      card.appendChild(productStatus);
+
+      const deleteButton = document.createElement('button');
+      deleteButton.className = 'danger';
+      deleteButton.textContent = '🗑 Удалить объявление';
+
+      deleteButton.onclick = async () => {
+        if (!confirm('Ты действительно хочешь удалить это объявление?')) {
+          return;
+        }
+
+        deleteButton.disabled = true;
+        deleteButton.textContent = 'Удаляем...';
+
+        try {
+          const { data: deleted, error: deleteError } = await supabase
+            .from('products')
+            .delete()
+            .eq('id', product.id)
+            .eq('seller_id', currentUser.id)
+            .select('id');
+
+          if (deleteError) throw deleteError;
+
+          if (!deleted || deleted.length === 0) {
+            throw new Error('Объявление не удалено. Проверь права доступа.');
+          }
+
+          alert('Объявление успешно удалено!');
+          await loadMyProducts();
+          await loadCatalog();
+
+        } catch (error) {
+          alert('Ошибка удаления: ' + error.message);
+          deleteButton.disabled = false;
+          deleteButton.textContent = '🗑 Удалить объявление';
+        }
+      };
+
+      card.appendChild(deleteButton);
+      list.appendChild(card);
+    });
+
+  } catch (error) {
+    status.textContent = 'Ошибка загрузки: ' + error.message;
+  }
 }
 
 /* ПАНЕЛЬ ВЛАДЕЛЬЦА */
