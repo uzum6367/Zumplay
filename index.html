@@ -1045,38 +1045,88 @@ async function logout() {
 }
 
 async function deleteAccount() {
-  const confirmation = prompt('Для удаления аккаунта напиши УДАЛИТЬ');
-  if (confirmation !== 'УДАЛИТЬ') return;
-
   const message = document.getElementById('accountMessage');
-  message.textContent = 'Удаляем аккаунт...';
+  if (!message) return;
 
-  try {
-    const supabase = await supabaseReady;
-    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  let area = document.getElementById('deleteConfirmArea');
 
-    if (sessionError) throw sessionError;
-    const session = sessionData.session;
-    if (!session) throw new Error('Сначала войди в аккаунт.');
-
-    const { data, error } = await supabase.functions.invoke('delete-account', {
-      headers: {Authorization: `Bearer ${session.access_token}`}
-    });
-
-    if (error) throw error;
-    if (!data?.success) throw new Error(data?.error || 'Не удалось удалить аккаунт.');
-
-    await supabase.auth.signOut({scope:'local'});
-    currentUser = null;
-    currentProfile = null;
-
-    alert('Аккаунт успешно удалён!');
-    openProfile();
-
-  } catch (error) {
-    console.error('Ошибка удаления:', error);
-    message.textContent = 'Ошибка удаления: ' + error.message;
+  if (area) {
+    area.remove();
+    return;
   }
+
+  area = document.createElement('div');
+  area.id = 'deleteConfirmArea';
+  area.className = 'account-card';
+
+  area.innerHTML = `
+    <h3 style="color:#ff7189">⚠️ Подтверждение удаления</h3>
+    <p class="muted">Введи слово УДАЛИТЬ, чтобы подтвердить удаление аккаунта.</p>
+    <input id="deleteConfirmInput" class="search"
+      placeholder="Напиши УДАЛИТЬ" autocomplete="off">
+    <button id="confirmDeleteBtn" class="danger">
+      Подтвердить удаление
+    </button>
+  `;
+
+  message.insertAdjacentElement('afterend', area);
+
+  document.getElementById('confirmDeleteBtn').onclick = async () => {
+    const input = document.getElementById('deleteConfirmInput');
+    const button = document.getElementById('confirmDeleteBtn');
+
+    if (input.value.trim().toUpperCase() !== 'УДАЛИТЬ') {
+      message.textContent = 'Введи слово УДАЛИТЬ правильно.';
+      return;
+    }
+
+    if (!confirm('ВНИМАНИЕ! Аккаунт и твои объявления будут удалены без возможности восстановления. Продолжить?')) {
+      return;
+    }
+
+    button.disabled = true;
+    message.textContent = 'Удаляем аккаунт...';
+
+    try {
+      const supabase = await supabaseReady;
+
+      const { data: sessionData, error: sessionError } =
+        await supabase.auth.getSession();
+
+      if (sessionError) throw sessionError;
+
+      const session = sessionData.session;
+      if (!session) throw new Error('Сначала войди в аккаунт.');
+
+      const { data, error } = await supabase.functions.invoke(
+        'delete-account',
+        {
+          headers: {
+            Authorization: `Bearer ${session.access_token}`
+          }
+        }
+      );
+
+      if (error) throw error;
+
+      if (!data?.success) {
+        throw new Error(data?.error || 'Сервер не подтвердил удаление.');
+      }
+
+      await supabase.auth.signOut({ scope: 'local' });
+
+      currentUser = null;
+      currentProfile = null;
+
+      alert('Аккаунт успешно удалён!');
+      openProfile();
+
+    } catch (error) {
+      console.error('Ошибка удаления:', error);
+      message.textContent = 'Ошибка удаления: ' + error.message;
+      button.disabled = false;
+    }
+  };
 }
 
 /* ЗАПУСК */
