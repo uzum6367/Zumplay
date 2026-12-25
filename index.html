@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -32,6 +31,10 @@ section{padding-bottom:85px}
 .owner-button{background:#6333a0;border:1px solid #c77dff}
 .owner-card{background:#171121;border:1px solid #7544a0;border-radius:14px;padding:16px;margin:12px 0}
 .owner-result{background:#21162e;border:1px solid #51316c;border-radius:12px;padding:12px;margin-top:10px;overflow-wrap:anywhere}
+.owner-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+.owner-actions button{margin-top:0;font-size:12px;padding:10px 6px}
+.owner-actions .danger{background:#8c263c}
+.owner-actions .neutral{background:#514064}
 </style>
 </head>
 <body>
@@ -312,7 +315,7 @@ async function openOwnerPanel() {
     </div>
 
     <div class="owner-card">
-      <h3>👥 Поиск пользователей</h3>
+      <h3>👥 Поиск и управление пользователями</h3>
       <p class="muted">Поиск по имени или полному/частичному ID.</p>
       <input id="ownerSearch" class="search"
         placeholder="Введи имя или ID пользователя">
@@ -336,6 +339,71 @@ async function openOwnerPanel() {
   const searchButton = document.getElementById('ownerSearchBtn');
   const searchStatus = document.getElementById('ownerSearchStatus');
   const results = document.getElementById('ownerSearchResults');
+
+  async function manageUser(userId, action) {
+    let reason = null;
+    let duration = null;
+
+    if (action === 'warning') {
+      reason = prompt('Причина предупреждения:');
+      if (reason === null) return;
+      reason = reason.trim();
+      if (!reason) {
+        alert('Укажи причину предупреждения.');
+        return;
+      }
+    }
+
+    if (action === 'ban') {
+      const hours = prompt(
+        'На сколько часов заблокировать пользователя?\nВведи 0 для бессрочной блокировки.'
+      );
+      if (hours === null) return;
+      if (!/^\d+$/.test(hours.trim())) {
+        alert('Введи количество часов цифрами.');
+        return;
+      }
+
+      const enteredHours = Number(hours);
+      duration = enteredHours === 0 ? null : enteredHours;
+
+      if (duration !== null && duration <= 0) {
+        alert('Срок блокировки должен быть больше нуля.');
+        return;
+      }
+
+      reason = prompt('Причина блокировки:') || 'Нарушение правил';
+    }
+
+    if (action === 'unban' &&
+        !confirm('Снять блокировку с этого пользователя?')) return;
+
+    if (action === 'block_sales' &&
+        !confirm('Запретить этому пользователю продавать товары?')) return;
+
+    if (action === 'allow_sales' &&
+        !confirm('Разрешить этому пользователю продавать товары?')) return;
+
+    try {
+      searchStatus.textContent = 'Выполняем действие...';
+      const supabase = await supabaseReady;
+
+      const { data, error } = await supabase.rpc('owner_manage_user', {
+        target_id: userId,
+        action: action,
+        reason: reason,
+        duration_hours: duration
+      });
+
+      if (error) throw error;
+
+      alert(data || 'Действие выполнено.');
+      await performOwnerSearch();
+    } catch (error) {
+      alert('Не удалось выполнить действие: ' + error.message);
+      searchStatus.textContent = 'Ошибка: ' + error.message;
+    }
+  }
 
   async function performOwnerSearch() {
     const term = searchInput.value.trim();
@@ -398,6 +466,32 @@ async function openOwnerPanel() {
           : 'Продажи: Разрешены';
 
         card.append(title, id, email, balance, role, status, sales);
+
+        const actions = document.createElement('div');
+        actions.className = 'owner-actions';
+
+        function addActionButton(label, action, className = '') {
+          const button = document.createElement('button');
+          button.textContent = label;
+          if (className) button.className = className;
+          button.onclick = () => manageUser(user.user_id, action);
+          actions.appendChild(button);
+        }
+
+        addActionButton('⚠️ Предупредить', 'warning', 'neutral');
+        addActionButton('⛔ Заблокировать', 'ban', 'danger');
+
+        if (user.is_banned) {
+          addActionButton('🔓 Разблокировать', 'unban');
+        }
+
+        if (user.sales_blocked) {
+          addActionButton('Разрешить продажи', 'allow_sales');
+        } else {
+          addActionButton('Запретить продажи', 'block_sales', 'neutral');
+        }
+
+        card.appendChild(actions);
         results.appendChild(card);
       });
 
