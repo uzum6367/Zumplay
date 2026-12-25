@@ -14,27 +14,36 @@ main{padding:20px;max-width:650px;margin:auto}
 h1{font-size:28px}
 h1 span{color:#c77dff}
 .intro{color:#aaa;line-height:1.6}
-.search{width:100%;padding:15px;border-radius:12px;border:1px solid #51316c;background:#171121;color:white;margin:18px 0}
+.search{width:100%;padding:15px;border-radius:12px;border:1px solid #51316c;background:#171121;color:white;margin:10px 0}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .item{background:#171121;border:1px solid #39234d;border-radius:15px;padding:17px}
 .item h3{margin:8px 0}
 .item p{color:#aaa;font-size:13px}
 .price{color:#d18aff;font-weight:bold}
-button{background:#9c4dce;color:white;border:0;border-radius:10px;padding:12px;width:100%;font-weight:bold;margin-top:10px}
+button{background:#9c4dce;color:white;border:0;border-radius:10px;padding:12px;width:100%;font-weight:bold;margin-top:10px;cursor:pointer}
 button:disabled{opacity:.5}
-nav{display:flex;justify-content:space-around;position:fixed;bottom:0;left:0;right:0;background:#140e20;padding:15px 4px;border-top:1px solid #392052;font-size:12px}
-nav span{color:#d18aff}
+nav{display:flex;justify-content:space-around;position:fixed;bottom:0;left:0;right:0;background:#140e20;padding:15px 4px;border-top:1px solid #392052;font-size:12px;z-index:10}
+nav span{color:#d18aff;cursor:pointer}
 section{padding-bottom:85px}
-.account-card{background:#171121;border:1px solid #51316c;border-radius:14px;padding:16px;margin-top:15px}
+.account-card,.owner-card{background:#171121;border:1px solid #7544a0;border-radius:14px;padding:16px;margin:12px 0}
 .muted{color:#aaa;font-size:13px;line-height:1.5}
 .danger{background:#8c263c}
 .owner-button{background:#6333a0;border:1px solid #c77dff}
-.owner-card{background:#171121;border:1px solid #7544a0;border-radius:14px;padding:16px;margin:12px 0}
 .owner-result{background:#21162e;border:1px solid #51316c;border-radius:12px;padding:12px;margin-top:10px;overflow-wrap:anywhere}
 .owner-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
 .owner-actions button{margin-top:0;font-size:12px;padding:10px 6px}
 .owner-actions .danger{background:#8c263c}
 .owner-actions .neutral{background:#514064}
+.product-card{background:#171121;border:1px solid #51316c;border-radius:14px;padding:12px;margin:12px 0;overflow:hidden}
+.product-card img{width:100%;max-height:220px;object-fit:cover;border-radius:10px}
+.product-card h3{margin-bottom:5px}
+.product-card p{color:#bbb;overflow-wrap:anywhere}
+.product-price{color:#d18aff;font-size:19px;font-weight:bold}
+.status{padding:10px;border-radius:10px;background:#21162e;color:#d9b6ff;margin-top:10px}
+input,textarea,select{font-family:Arial,sans-serif}
+textarea{min-height:100px;resize:vertical}
+label{display:block;margin-top:12px;color:#ddd;font-size:14px}
+.product-photos{margin:12px 0;color:#ddd}
 </style>
 </head>
 <body>
@@ -48,27 +57,34 @@ section{padding-bottom:85px}
 <section>
 <h1>Покупай и <span>продавай</span></h1>
 <p class="intro">Игровые предметы, товары и цифровые предложения в одном месте.</p>
-<input class="search" placeholder="Поиск игровых товаров...">
+<input class="search" placeholder="Поиск игровых товаров..." id="catalogSearch">
+
 <h2>Каталог</h2>
 <div class="grid">
-<div class="item"><div>🎮</div><h3>Игровые предметы</h3><p>Предметы и наборы</p><div class="price">Скоро</div><button>Открыть</button></div>
-<div class="item"><div>💎</div><h3>Валюта</h3><p>Игровые монеты</p><div class="price">Скоро</div><button>Открыть</button></div>
-<div class="item"><div>👑</div><h3>Аккаунты</h3><p>Цифровые аккаунты</p><div class="price">Скоро</div><button>Открыть</button></div>
-<div class="item"><div>🛒</div><h3>Продать товар</h3><p>Разместить объявление</p><div class="price">Для продавцов</div><button>Скоро</button></div>
+<div class="item"><div>🎮</div><h3>Игровые предметы</h3><p>Предметы и наборы</p><div class="price">ZUMPLAY</div><button onclick="showPage('Каталог')">Открыть</button></div>
+<div class="item"><div>💎</div><h3>Валюта</h3><p>Игровые монеты</p><div class="price">ZUMPLAY</div><button onclick="showPage('Каталог')">Открыть</button></div>
+<div class="item"><div>👑</div><h3>Аккаунты</h3><p>Цифровые аккаунты</p><div class="price">ZUMPLAY</div><button onclick="showPage('Каталог')">Открыть</button></div>
+<div class="item"><div>🛒</div><h3>Продать товар</h3><p>Разместить объявление</p><div class="price">Для продавцов</div><button onclick="showPage('Продать')">Продать</button></div>
+</div>
+
+<h2>Последние объявления</h2>
+<div id="catalogProducts">
+<p class="muted">Загружаем объявления...</p>
 </div>
 </section>
 </main>
 
 <nav>
-<span>Главная</span>
-<span>Каталог</span>
-<span>Продать</span>
-<span>Профиль</span>
+<span onclick="showPage('Главная')">Главная</span>
+<span onclick="showPage('Каталог')">Каталог</span>
+<span onclick="showPage('Продать')">Продать</span>
+<span onclick="showPage('Профиль')">Профиль</span>
 </nav>
 
 <script>
 const SUPABASE_URL = 'https://qhdwyjjvfilqrbmkxtnu.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_t7rqA5ftyBdFmI_INRgHYQ_Ke1lMm18';
+const PHOTO_BUCKET = 'product-photos';
 
 function loadSupabaseScript(url) {
   return new Promise((resolve, reject) => {
@@ -156,7 +172,6 @@ async function setupAuthListener() {
 
   const { data } = supabase.auth.onAuthStateChange((event, session) => {
     currentUser = session?.user || null;
-
     if (!currentUser) currentProfile = null;
     if (event === 'SIGNED_OUT') closeModal();
   });
@@ -164,69 +179,277 @@ async function setupAuthListener() {
   authListener = data.subscription;
 }
 
-const navItems = document.querySelectorAll('nav span');
-const search = document.querySelector('.search');
-const cards = document.querySelectorAll('.item');
+function openModal(content) {
+  closeModal();
+
+  const modal = document.createElement('div');
+  modal.id = 'zumModal';
+  modal.style.cssText =
+    'position:fixed;inset:0;background:#090710;z-index:9999;' +
+    'padding:25px 20px;overflow:auto;color:white';
+
+  modal.innerHTML = `
+    <button id="closeZum" style="width:auto;padding:12px 25px">✕ Закрыть</button>
+    <div style="max-width:600px;margin:20px auto">${content}</div>
+  `;
+
+  document.body.appendChild(modal);
+  document.getElementById('closeZum').onclick = closeModal;
+}
+
+function closeModal() {
+  document.getElementById('zumModal')?.remove();
+}
 
 function showPage(page) {
-  let content = '';
-
   if (page === 'Продать') {
-    content = `
-      <h2>Продать товар</h2>
-      <p>Создай своё объявление на ZUMPLAY</p>
-      <input id="productName" placeholder="Название товара" class="search">
-      <input id="productPrice" type="number" placeholder="Цена" class="search">
-      <select id="productCurrency">
-        <option value="RUB">₽ Рубли</option>
-        <option value="EUR">€ Евро</option>
-      </select>
-      <input id="productPhotos" type="file" accept="image/*" multiple>
-      <textarea id="productDesc" placeholder="Описание товара" class="search"></textarea>
-      <button id="sendProduct">Создать объявление</button>
-      <p id="sellResult"></p>
-    `;
-
-    openModal(content);
-
-    document.getElementById('sendProduct').onclick = () => {
-      const result = document.getElementById('sellResult');
-      const name = document.getElementById('productName').value.trim();
-      const price = document.getElementById('productPrice').value;
-      const currency = document.getElementById('productCurrency').value;
-      const photos = document.getElementById('productPhotos').files;
-      const desc = document.getElementById('productDesc').value.trim();
-
-      if (!currentUser) {
-        result.textContent = 'Сначала войди в аккаунт.';
-        return;
-      }
-
-      if (!photos.length || !name || !price || Number(price) <= 0 || !desc) {
-        result.textContent = 'Заполни все поля и добавь фотографию.';
-        return;
-      }
-
-      result.textContent =
-        'Заявка подготовлена! Цена: ' + price + ' ' +
-        (currency === 'RUB' ? '₽' : '€') +
-        '. Фотографий: ' + photos.length +
-        '. Публикация пока не подключена.';
-    };
-
+    openSellForm();
   } else if (page === 'Профиль') {
     openProfile();
-    return;
   } else if (page === 'Каталог') {
     closeModal();
-    document.querySelector('.grid').scrollIntoView({behavior:'smooth'});
-    return;
+    document.getElementById('catalogProducts').scrollIntoView({behavior:'smooth'});
+    loadCatalog();
   } else {
     closeModal();
     window.scrollTo({top:0,behavior:'smooth'});
-    return;
+    loadCatalog();
   }
 }
+
+/* СОЗДАНИЕ ОБЪЯВЛЕНИЯ */
+
+function openSellForm() {
+  openModal(`
+    <h2>🛒 Продать товар</h2>
+    <p class="muted">Создай объявление на ZUMPLAY. Система автоматически проверит его.</p>
+
+    <label>Название товара</label>
+    <input id="productName" maxlength="100" placeholder="Например: Игровой предмет" class="search">
+
+    <label>Цена</label>
+    <input id="productPrice" type="number" min="1" step="0.01" placeholder="Укажи цену" class="search">
+
+    <label>Валюта</label>
+    <select id="productCurrency" class="search">
+      <option value="RUB">₽ Рубли</option>
+      <option value="EUR">€ Евро</option>
+    </select>
+
+    <label>Фотографии товара (до 5 штук)</label>
+    <input id="productPhotos" class="product-photos" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+
+    <label>Описание товара</label>
+    <textarea id="productDesc" maxlength="2000" placeholder="Подробно опиши товар..." class="search"></textarea>
+
+    <label style="display:flex;gap:10px;align-items:center">
+      <input id="acceptStars" type="checkbox">
+      Предпочитаю оплату Telegram Stars (если она разрешена для этого товара)
+    </label>
+
+    <button id="sendProduct">Отправить объявление</button>
+    <p id="sellResult" class="status">После отправки объявление пройдёт автоматическую проверку.</p>
+  `);
+
+  document.getElementById('sendProduct').onclick = submitProduct;
+}
+
+async function submitProduct() {
+  const result = document.getElementById('sellResult');
+  const button = document.getElementById('sendProduct');
+
+  const name = document.getElementById('productName').value.trim();
+  const price = Number(document.getElementById('productPrice').value);
+  const currency = document.getElementById('productCurrency').value;
+  const photos = Array.from(document.getElementById('productPhotos').files || []);
+  const desc = document.getElementById('productDesc').value.trim();
+  const acceptsStars = document.getElementById('acceptStars').checked;
+
+  if (!currentUser) {
+    result.textContent = 'Сначала войди в аккаунт.';
+    return;
+  }
+
+  if (!name || name.length < 4 || name.length > 100) {
+    result.textContent = 'Название должно содержать от 4 до 100 символов.';
+    return;
+  }
+
+  if (!Number.isFinite(price) || price <= 0) {
+    result.textContent = 'Укажи правильную цену.';
+    return;
+  }
+
+  if (!desc || desc.length > 2000) {
+    result.textContent = 'Добавь описание (до 2000 символов).';
+    return;
+  }
+
+  if (photos.length < 1 || photos.length > 5) {
+    result.textContent = 'Добавь от 1 до 5 фотографий.';
+    return;
+  }
+
+  for (const file of photos) {
+    if (!['image/jpeg','image/png','image/webp'].includes(file.type)) {
+      result.textContent = 'Разрешены только JPG, PNG и WEBP.';
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      result.textContent = 'Каждая фотография должна быть не больше 5 МБ.';
+      return;
+    }
+  }
+
+  button.disabled = true;
+  result.textContent = 'Загружаем фотографии...';
+
+  try {
+    const supabase = await supabaseReady;
+    const photoUrls = [];
+
+    for (let i = 0; i < photos.length; i++) {
+      const file = photos[i];
+      const extension = file.type === 'image/png' ? 'png' :
+                        file.type === 'image/webp' ? 'webp' : 'jpg';
+
+      const filePath = currentUser.id + '/' +
+        crypto.randomUUID() + '.' + extension;
+
+      const { error: uploadError } = await supabase.storage
+        .from(PHOTO_BUCKET)
+        .upload(filePath, file, {
+          cacheControl: '3600',
+          upsert: false,
+          contentType: file.type
+        });
+
+      if (uploadError) throw uploadError;
+
+      const { data: publicData } = supabase.storage
+        .from(PHOTO_BUCKET)
+        .getPublicUrl(filePath);
+
+      photoUrls.push(publicData.publicUrl);
+    }
+
+    result.textContent = 'Проверяем и отправляем объявление...';
+
+    const { data, error } = await supabase
+      .from('products')
+      .insert({
+        seller_id: currentUser.id,
+        title: name,
+        description: desc,
+        price: price,
+        currency: currency,
+        photos: photoUrls,
+        accepts_stars: acceptsStars,
+        status: 'pending'
+      })
+      .select('id,status,auto_check_status,auto_check_reason')
+      .single();
+
+    if (error) throw error;
+
+    if (data.auto_check_status === 'passed' && data.status === 'published') {
+      result.textContent = '✅ Объявление прошло автоматическую проверку и опубликовано!';
+    } else {
+      result.textContent =
+        '🛡️ Объявление отправлено на дополнительную проверку владельцу. ' +
+        (data.auto_check_reason || 'Ожидай решения модерации.');
+    }
+
+    button.disabled = false;
+    await loadCatalog();
+
+  } catch (error) {
+    console.error('Ошибка публикации:', error);
+    result.textContent = 'Не удалось отправить объявление: ' + error.message;
+    button.disabled = false;
+  }
+}
+
+/* КАТАЛОГ */
+
+function createProductCard(product, parent) {
+  const card = document.createElement('div');
+  card.className = 'product-card';
+
+  if (product.photos && product.photos.length) {
+    const img = document.createElement('img');
+    img.src = product.photos[0];
+    img.alt = product.title || 'Фотография товара';
+    img.loading = 'lazy';
+    card.appendChild(img);
+  }
+
+  const title = document.createElement('h3');
+  title.textContent = product.title;
+  card.appendChild(title);
+
+  const price = document.createElement('div');
+  price.className = 'product-price';
+  price.textContent = product.price + ' ' +
+    (product.currency === 'EUR' ? '€' : '₽');
+  card.appendChild(price);
+
+  const desc = document.createElement('p');
+  desc.textContent = product.description || '';
+  card.appendChild(desc);
+
+  if (product.photos && product.photos.length > 1) {
+    const count = document.createElement('p');
+    count.className = 'muted';
+    count.textContent = 'Фотографий: ' + product.photos.length;
+    card.appendChild(count);
+  }
+
+  parent.appendChild(card);
+}
+
+async function loadCatalog() {
+  const container = document.getElementById('catalogProducts');
+  if (!container) return;
+
+  try {
+    const supabase = await supabaseReady;
+    const { data, error } = await supabase
+      .from('products')
+      .select('id,title,description,price,currency,photos,created_at')
+      .eq('status', 'published')
+      .order('created_at', {ascending:false})
+      .limit(50);
+
+    if (error) throw error;
+
+    container.replaceChildren();
+
+    if (!data || data.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'muted';
+      empty.textContent = 'Пока объявлений нет. Будь первым продавцом!';
+      container.appendChild(empty);
+      return;
+    }
+
+    data.forEach(product => createProductCard(product, container));
+    filterCatalog();
+
+  } catch (error) {
+    console.error('Ошибка загрузки каталога:', error);
+    container.textContent = 'Не удалось загрузить каталог: ' + error.message;
+  }
+}
+
+function filterCatalog() {
+  const query = (document.getElementById('catalogSearch')?.value || '').toLowerCase();
+  document.querySelectorAll('#catalogProducts .product-card').forEach(card => {
+    card.style.display = card.textContent.toLowerCase().includes(query) ? '' : 'none';
+  });
+}
+
+/* ПРОФИЛЬ */
 
 async function openProfile() {
   openModal(`
@@ -253,11 +476,9 @@ async function openProfile() {
           <h3>👤 Твой аккаунт</h3>
           <p>Почта: <span id="userEmail"></span></p>
           <p>Баланс: <span id="userBalance"></span></p>
-          <p class="muted">Твой аккаунт сохранён. При следующем открытии ZUMPLAY вход будет восстановлен автоматически.</p>
+          <p class="muted">Твой аккаунт сохраняется. При следующем открытии вход восстановится автоматически.</p>
         </div>
-
         <div id="ownerButtonArea"></div>
-
         <button id="logoutBtn">Выйти из аккаунта</button>
         <button id="deleteAccountBtn" class="danger">Удалить аккаунт</button>
         <p id="accountMessage" class="muted"></p>
@@ -274,7 +495,6 @@ async function openProfile() {
           currentProfile.owner_protected === true) {
         document.getElementById('ownerButtonArea').innerHTML =
           '<button id="ownerPanelBtn" class="owner-button">👑 Панель владельца</button>';
-
         document.getElementById('ownerPanelBtn').onclick = openOwnerPanel;
       }
 
@@ -288,225 +508,6 @@ async function openProfile() {
   } catch (error) {
     status.textContent = 'Ошибка: ' + error.message;
   }
-}
-
-async function openOwnerPanel() {
-  if (!currentUser ||
-      currentProfile?.role !== 'owner' ||
-      currentProfile?.owner_protected !== true) {
-    alert('Нет доступа к панели владельца.');
-    return;
-  }
-
-  openModal(`
-    <h2>👑 Панель владельца ZUMPLAY</h2>
-    <p class="muted">Управление маркетплейсом</p>
-
-    <div class="owner-card">
-      <h3>💰 Баланс владельца</h3>
-      <h2 id="ownerBalance"></h2>
-      <p class="muted">Баланс отображается из профиля владельца.</p>
-    </div>
-
-    <div class="owner-card">
-      <h3>📊 Комиссия платформы</h3>
-      <h2>10%</h2>
-      <p class="muted">Начисление комиссии подключим после настройки оплаты заказов.</p>
-    </div>
-
-    <div class="owner-card">
-      <h3>👥 Поиск и управление пользователями</h3>
-      <p class="muted">Поиск по имени или полному/частичному ID.</p>
-      <input id="ownerSearch" class="search"
-        placeholder="Введи имя или ID пользователя">
-      <button id="ownerSearchBtn">🔍 Найти пользователя</button>
-      <p id="ownerSearchStatus" class="muted"></p>
-      <div id="ownerSearchResults"></div>
-    </div>
-
-    <div class="owner-card">
-      <h3>🛡️ Модерация</h3>
-      <p>Проверка объявлений и управление модераторами.</p>
-      <p class="muted">Инструменты модерации подключим следующим этапом.</p>
-    </div>
-  `);
-
-  document.getElementById('ownerBalance').textContent =
-    (currentProfile.balance || 0) + ' ' +
-    (currentProfile.currency || 'RUB');
-
-  const searchInput = document.getElementById('ownerSearch');
-  const searchButton = document.getElementById('ownerSearchBtn');
-  const searchStatus = document.getElementById('ownerSearchStatus');
-  const results = document.getElementById('ownerSearchResults');
-
-  async function manageUser(userId, action) {
-    let reason = null;
-    let duration = null;
-
-    if (action === 'warning') {
-      reason = prompt('Причина предупреждения:');
-      if (reason === null) return;
-      reason = reason.trim();
-      if (!reason) {
-        alert('Укажи причину предупреждения.');
-        return;
-      }
-    }
-
-    if (action === 'ban') {
-      const hours = prompt(
-        'На сколько часов заблокировать пользователя?\nВведи 0 для бессрочной блокировки.'
-      );
-      if (hours === null) return;
-      if (!/^\d+$/.test(hours.trim())) {
-        alert('Введи количество часов цифрами.');
-        return;
-      }
-
-      const enteredHours = Number(hours);
-      duration = enteredHours === 0 ? null : enteredHours;
-
-      if (duration !== null && duration <= 0) {
-        alert('Срок блокировки должен быть больше нуля.');
-        return;
-      }
-
-      reason = prompt('Причина блокировки:') || 'Нарушение правил';
-    }
-
-    if (action === 'unban' &&
-        !confirm('Снять блокировку с этого пользователя?')) return;
-
-    if (action === 'block_sales' &&
-        !confirm('Запретить этому пользователю продавать товары?')) return;
-
-    if (action === 'allow_sales' &&
-        !confirm('Разрешить этому пользователю продавать товары?')) return;
-
-    try {
-      searchStatus.textContent = 'Выполняем действие...';
-      const supabase = await supabaseReady;
-
-      const { data, error } = await supabase.rpc('owner_manage_user', {
-        target_id: userId,
-        action: action,
-        reason: reason,
-        duration_hours: duration
-      });
-
-      if (error) throw error;
-
-      alert(data || 'Действие выполнено.');
-      await performOwnerSearch();
-    } catch (error) {
-      alert('Не удалось выполнить действие: ' + error.message);
-      searchStatus.textContent = 'Ошибка: ' + error.message;
-    }
-  }
-
-  async function performOwnerSearch() {
-    const term = searchInput.value.trim();
-
-    if (!term) {
-      searchStatus.textContent = 'Введи имя или ID.';
-      results.replaceChildren();
-      return;
-    }
-
-    searchButton.disabled = true;
-    searchStatus.textContent = 'Ищем пользователей...';
-    results.replaceChildren();
-
-    try {
-      const supabase = await supabaseReady;
-
-      const { data, error } = await supabase.rpc(
-        'owner_search_users',
-        { search_term: term }
-      );
-
-      if (error) throw error;
-
-      if (!data || data.length === 0) {
-        searchStatus.textContent = 'Пользователи не найдены.';
-        return;
-      }
-
-      searchStatus.textContent = 'Найдено пользователей: ' + data.length;
-
-      data.forEach(user => {
-        const card = document.createElement('div');
-        card.className = 'owner-result';
-
-        const title = document.createElement('h3');
-        title.textContent = '👤 ' + (user.username || 'Без имени');
-
-        const id = document.createElement('p');
-        id.textContent = 'ID: ' + user.user_id;
-
-        const email = document.createElement('p');
-        email.textContent = 'Почта: ' + (user.email || 'Не указана');
-
-        const balance = document.createElement('p');
-        balance.textContent =
-          'Баланс: ' + (user.balance ?? 0) + ' ' + (user.currency || 'RUB');
-
-        const role = document.createElement('p');
-        role.textContent = 'Роль: ' + (user.role || 'user');
-
-        const status = document.createElement('p');
-        status.textContent = user.is_banned
-          ? 'Статус: Заблокирован'
-          : 'Статус: Активен';
-
-        const sales = document.createElement('p');
-        sales.textContent = user.sales_blocked
-          ? 'Продажи: Запрещены'
-          : 'Продажи: Разрешены';
-
-        card.append(title, id, email, balance, role, status, sales);
-
-        const actions = document.createElement('div');
-        actions.className = 'owner-actions';
-
-        function addActionButton(label, action, className = '') {
-          const button = document.createElement('button');
-          button.textContent = label;
-          if (className) button.className = className;
-          button.onclick = () => manageUser(user.user_id, action);
-          actions.appendChild(button);
-        }
-
-        addActionButton('⚠️ Предупредить', 'warning', 'neutral');
-        addActionButton('⛔ Заблокировать', 'ban', 'danger');
-
-        if (user.is_banned) {
-          addActionButton('🔓 Разблокировать', 'unban');
-        }
-
-        if (user.sales_blocked) {
-          addActionButton('Разрешить продажи', 'allow_sales');
-        } else {
-          addActionButton('Запретить продажи', 'block_sales', 'neutral');
-        }
-
-        card.appendChild(actions);
-        results.appendChild(card);
-      });
-
-    } catch (error) {
-      searchStatus.textContent = 'Ошибка поиска: ' + error.message;
-    } finally {
-      searchButton.disabled = false;
-    }
-  }
-
-  searchButton.onclick = performOwnerSearch;
-
-  searchInput.addEventListener('keydown', event => {
-    if (event.key === 'Enter') performOwnerSearch();
-  });
 }
 
 function showLoginForm(status, profileContent) {
@@ -568,6 +569,333 @@ function showLoginForm(status, profileContent) {
   };
 }
 
+/* ПАНЕЛЬ ВЛАДЕЛЬЦА */
+
+async function openOwnerPanel() {
+  if (!currentUser ||
+      currentProfile?.role !== 'owner' ||
+      currentProfile?.owner_protected !== true) {
+    alert('Нет доступа к панели владельца.');
+    return;
+  }
+
+  openModal(`
+    <h2>👑 Панель владельца ZUMPLAY</h2>
+    <p class="muted">Управление маркетплейсом</p>
+
+    <div class="owner-card">
+      <h3>💰 Баланс владельца</h3>
+      <h2 id="ownerBalance"></h2>
+      <p class="muted">Комиссия будет начисляться после подключения платежей.</p>
+    </div>
+
+    <div class="owner-card">
+      <h3>📊 Комиссия платформы</h3>
+      <h2>10%</h2>
+      <p class="muted">Начисление подключим после настройки оплаты заказов.</p>
+    </div>
+
+    <div class="owner-card">
+      <h3>🛡️ Объявления на проверке</h3>
+      <p class="muted">Здесь находятся объявления, которые автоматическая система отправила на ручную проверку.</p>
+      <button id="refreshModeration">Обновить список</button>
+      <p id="moderationStatus" class="muted"></p>
+      <div id="pendingProducts"></div>
+    </div>
+
+    <div class="owner-card">
+      <h3>👥 Поиск и управление пользователями</h3>
+      <input id="ownerSearch" class="search" placeholder="Введи имя или ID пользователя">
+      <button id="ownerSearchBtn">🔍 Найти пользователя</button>
+      <p id="ownerSearchStatus" class="muted"></p>
+      <div id="ownerSearchResults"></div>
+    </div>
+  `);
+
+  document.getElementById('ownerBalance').textContent =
+    (currentProfile.balance || 0) + ' ' +
+    (currentProfile.currency || 'RUB');
+
+  document.getElementById('refreshModeration').onclick = loadPendingProducts;
+  await loadPendingProducts();
+
+  const searchInput = document.getElementById('ownerSearch');
+  const searchButton = document.getElementById('ownerSearchBtn');
+  const searchStatus = document.getElementById('ownerSearchStatus');
+  const results = document.getElementById('ownerSearchResults');
+
+  async function manageUser(userId, action) {
+    let reason = null;
+    let duration = null;
+
+    if (action === 'warning') {
+      reason = prompt('Причина предупреждения:');
+      if (reason === null) return;
+      reason = reason.trim();
+      if (!reason) {
+        alert('Укажи причину предупреждения.');
+        return;
+      }
+    }
+
+    if (action === 'ban') {
+      const hours = prompt(
+        'На сколько часов заблокировать пользователя? Введи 0 для бессрочной блокировки.'
+      );
+      if (hours === null) return;
+      if (!/^\d+$/.test(hours.trim())) {
+        alert('Введи количество часов цифрами.');
+        return;
+      }
+
+      const enteredHours = Number(hours);
+      duration = enteredHours === 0 ? null : enteredHours;
+      reason = prompt('Причина блокировки:') || 'Нарушение правил';
+    }
+
+    if (action === 'unban' &&
+        !confirm('Снять блокировку с этого пользователя?')) return;
+
+    if (action === 'block_sales' &&
+        !confirm('Запретить этому пользователю продавать товары?')) return;
+
+    if (action === 'allow_sales' &&
+        !confirm('Разрешить этому пользователю продавать товары?')) return;
+
+    try {
+      searchStatus.textContent = 'Выполняем действие...';
+      const supabase = await supabaseReady;
+
+      const { data, error } = await supabase.rpc('owner_manage_user', {
+        target_id: userId,
+        action: action,
+        reason: reason,
+        duration_hours: duration
+      });
+
+      if (error) throw error;
+
+      alert(data || 'Действие выполнено.');
+      await performOwnerSearch();
+    } catch (error) {
+      alert('Не удалось выполнить действие: ' + error.message);
+      searchStatus.textContent = 'Ошибка: ' + error.message;
+    }
+  }
+
+  async function performOwnerSearch() {
+    const term = searchInput.value.trim();
+
+    if (!term) {
+      searchStatus.textContent = 'Введи имя или ID.';
+      results.replaceChildren();
+      return;
+    }
+
+    searchButton.disabled = true;
+    searchStatus.textContent = 'Ищем пользователей...';
+    results.replaceChildren();
+
+    try {
+      const supabase = await supabaseReady;
+      const { data, error } = await supabase.rpc(
+        'owner_search_users',
+        { search_term: term }
+      );
+
+      if (error) throw error;
+
+      if (!data || data.length === 0) {
+        searchStatus.textContent = 'Пользователи не найдены.';
+        return;
+      }
+
+      searchStatus.textContent = 'Найдено пользователей: ' + data.length;
+
+      data.forEach(user => {
+        const card = document.createElement('div');
+        card.className = 'owner-result';
+
+        const title = document.createElement('h3');
+        title.textContent = '👤 ' + (user.username || 'Без имени');
+
+        const id = document.createElement('p');
+        id.textContent = 'ID: ' + user.user_id;
+
+        const email = document.createElement('p');
+        email.textContent = 'Почта: ' + (user.email || 'Не указана');
+
+        const balance = document.createElement('p');
+        balance.textContent =
+          'Баланс: ' + (user.balance ?? 0) + ' ' + (user.currency || 'RUB');
+
+        const role = document.createElement('p');
+        role.textContent = 'Роль: ' + (user.role || 'user');
+
+        const userStatus = document.createElement('p');
+        userStatus.textContent = user.is_banned
+          ? 'Статус: Заблокирован'
+          : 'Статус: Активен';
+
+        const sales = document.createElement('p');
+        sales.textContent = user.sales_blocked
+          ? 'Продажи: Запрещены'
+          : 'Продажи: Разрешены';
+
+        card.append(title, id, email, balance, role, userStatus, sales);
+
+        const actions = document.createElement('div');
+        actions.className = 'owner-actions';
+
+        function addActionButton(label, action, className = '') {
+          const button = document.createElement('button');
+          button.textContent = label;
+          if (className) button.className = className;
+          button.onclick = () => manageUser(user.user_id, action);
+          actions.appendChild(button);
+        }
+
+        addActionButton('⚠️ Предупредить', 'warning', 'neutral');
+        addActionButton('⛔ Заблокировать', 'ban', 'danger');
+
+        if (user.is_banned) {
+          addActionButton('🔓 Разблокировать', 'unban');
+        }
+
+        if (user.sales_blocked) {
+          addActionButton('Разрешить продажи', 'allow_sales');
+        } else {
+          addActionButton('Запретить продажи', 'block_sales', 'neutral');
+        }
+
+        card.appendChild(actions);
+        results.appendChild(card);
+      });
+
+    } catch (error) {
+      searchStatus.textContent = 'Ошибка поиска: ' + error.message;
+    } finally {
+      searchButton.disabled = false;
+    }
+  }
+
+  searchButton.onclick = performOwnerSearch;
+  searchInput.addEventListener('keydown', event => {
+    if (event.key === 'Enter') performOwnerSearch();
+  });
+}
+
+/* РУЧНАЯ МОДЕРАЦИЯ */
+
+async function loadPendingProducts() {
+  const status = document.getElementById('moderationStatus');
+  const container = document.getElementById('pendingProducts');
+  if (!status || !container) return;
+
+  status.textContent = 'Загружаем объявления...';
+  container.replaceChildren();
+
+  try {
+    const supabase = await supabaseReady;
+    const { data, error } = await supabase.rpc('owner_list_pending_products');
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      status.textContent = 'Отложенных объявлений пока нет.';
+      return;
+    }
+
+    status.textContent = 'На проверке: ' + data.length;
+
+    data.forEach(product => {
+      const card = document.createElement('div');
+      card.className = 'owner-result';
+
+      const title = document.createElement('h3');
+      title.textContent = product.title;
+      card.appendChild(title);
+
+      const price = document.createElement('p');
+      price.textContent = 'Цена: ' + product.price + ' ' +
+        (product.currency === 'EUR' ? '€' : '₽');
+      card.appendChild(price);
+
+      const description = document.createElement('p');
+      description.textContent = product.description || '';
+      card.appendChild(description);
+
+      const seller = document.createElement('p');
+      seller.textContent = 'ID продавца: ' + product.seller_id;
+      card.appendChild(seller);
+
+      const reason = document.createElement('p');
+      reason.textContent = 'Причина проверки: ' +
+        (product.auto_check_reason || 'Дополнительная проверка');
+      card.appendChild(reason);
+
+      (product.photos || []).forEach(url => {
+        const img = document.createElement('img');
+        img.src = url;
+        img.alt = 'Фотография объявления';
+        img.style.cssText = 'width:100%;max-height:180px;object-fit:contain;margin-top:8px;border-radius:8px';
+        card.appendChild(img);
+      });
+
+      const actions = document.createElement('div');
+      actions.className = 'owner-actions';
+
+      const approve = document.createElement('button');
+      approve.textContent = '✅ Одобрить';
+      approve.onclick = () => reviewProduct(product.id, 'approve');
+
+      const reject = document.createElement('button');
+      reject.textContent = '❌ Отклонить';
+      reject.className = 'danger';
+      reject.onclick = () => reviewProduct(product.id, 'reject');
+
+      actions.append(approve, reject);
+      card.appendChild(actions);
+      container.appendChild(card);
+    });
+
+  } catch (error) {
+    status.textContent = 'Ошибка загрузки: ' + error.message;
+  }
+}
+
+async function reviewProduct(productId, decision) {
+  let reason = null;
+
+  if (decision === 'reject') {
+    reason = prompt('Почему отклоняешь объявление?');
+    if (reason === null) return;
+    reason = reason.trim() || 'Не соответствует правилам ZUMPLAY';
+  }
+
+  if (decision === 'approve' &&
+      !confirm('Опубликовать это объявление?')) return;
+
+  try {
+    const supabase = await supabaseReady;
+    const { data, error } = await supabase.rpc('owner_review_product', {
+      target_product_id: productId,
+      decision: decision,
+      reason: reason
+    });
+
+    if (error) throw error;
+
+    alert(data || 'Решение сохранено.');
+    await loadPendingProducts();
+    await loadCatalog();
+
+  } catch (error) {
+    alert('Ошибка модерации: ' + error.message);
+  }
+}
+
+/* ВЫХОД И УДАЛЕНИЕ */
+
 async function logout() {
   if (!confirm('Ты действительно хочешь выйти из аккаунта?')) return;
 
@@ -619,49 +947,16 @@ async function deleteAccount() {
   }
 }
 
-function openModal(content) {
-  closeModal();
+/* ЗАПУСК */
 
-  const modal = document.createElement('div');
-  modal.id = 'zumModal';
-  modal.style.cssText =
-    'position:fixed;inset:0;background:#090710;z-index:9999;' +
-    'padding:35px 20px;overflow:auto;color:white';
-
-  modal.innerHTML = `
-    <button id="closeZum" style="width:auto;padding:12px 25px">✕ Закрыть</button>
-    <div style="max-width:600px;margin:25px auto">${content}</div>
-  `;
-
-  document.body.appendChild(modal);
-  document.getElementById('closeZum').onclick = closeModal;
-}
-
-function closeModal() {
-  document.getElementById('zumModal')?.remove();
-}
-
-navItems.forEach(item => {
-  item.style.cursor = 'pointer';
-  item.onclick = () => showPage(item.textContent.trim());
-});
-
-search.addEventListener('input', () => {
-  const query = search.value.toLowerCase();
-  cards.forEach(card => {
-    card.style.display = card.textContent.toLowerCase().includes(query) ? '' : 'none';
-  });
-});
-
-document.querySelectorAll('.item button').forEach(button => {
-  button.onclick = () => alert('Этот раздел ZUMPLAY скоро будет доступен!');
-});
+document.getElementById('catalogSearch').addEventListener('input', filterCatalog);
 
 async function startZumplay() {
   try {
     await supabaseReady;
     await restoreSession();
     await setupAuthListener();
+    await loadCatalog();
   } catch (error) {
     console.error('Ошибка запуска ZUMPLAY:', error);
   }
