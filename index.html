@@ -410,6 +410,7 @@ async function logout() {
   }
 }
 
+
 async function deleteAccount() {
   const confirmation = prompt(
     'Для удаления аккаунта напиши УДАЛИТЬ'
@@ -418,34 +419,51 @@ async function deleteAccount() {
   if (confirmation !== 'УДАЛИТЬ') return;
 
   const message = document.getElementById('accountMessage');
-
-  message.textContent = 'Проверяем возможность удаления...';
+  message.textContent = 'Удаляем аккаунт...';
 
   try {
     const supabase = await supabaseReady;
 
-    // Удаление выполняется только серверной функцией.
-    // Нельзя удалять аккаунты через публичный ключ браузера.
+    const { data: sessionData, error: sessionError } =
+      await supabase.auth.getSession();
 
-    const { error } = await supabase.functions.invoke(
-      'delete-account'
+    if (sessionError) throw sessionError;
+
+    const session = sessionData.session;
+
+    if (!session) {
+      throw new Error('Сначала войди в аккаунт.');
+    }
+
+    const { data, error } = await supabase.functions.invoke(
+      'delete-account',
+      {
+        headers: {
+          Authorization: `Bearer ${session.access_token}`
+        }
+      }
     );
 
     if (error) throw error;
 
-    await supabase.auth.signOut();
+    if (!data?.success) {
+      throw new Error(data?.error || 'Не удалось удалить аккаунт.');
+    }
+
+    await supabase.auth.signOut({ scope: 'local' });
 
     currentUser = null;
     currentProfile = null;
 
-    alert('Аккаунт удалён.');
+    alert('Аккаунт успешно удалён!');
     openProfile();
 
   } catch (error) {
-    message.textContent =
-      'Удаление пока не подключено. Необходимо настроить защищённую серверную функцию delete-account. Твои данные не удалены.';
+    console.error('Ошибка удаления:', error);
+    message.textContent = 'Ошибка удаления: ' + error.message;
   }
 }
+
 
 function openModal(content) {
   closeModal();
