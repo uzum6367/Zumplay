@@ -5,7 +5,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ZUMPLAY — Игровой маркетплейс</title>
-
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#090710;color:white;font-family:Arial,sans-serif}
@@ -32,10 +31,11 @@ section{padding-bottom:85px}
 .danger{background:#8c263c}
 .owner-button{background:#6333a0;border:1px solid #c77dff}
 .owner-card{background:#171121;border:1px solid #7544a0;border-radius:14px;padding:16px;margin:12px 0}
+.owner-result{background:#21162e;border:1px solid #51316c;border-radius:12px;padding:12px;margin-top:10px;overflow-wrap:anywhere}
 </style>
 </head>
-
 <body>
+
 <header>
 <div class="logo">ZUMPLAY</div>
 <p>ТВОЙ МИР ИГРОВЫХ ТОВАРОВ</p>
@@ -267,7 +267,8 @@ async function openProfile() {
         (currentProfile.balance || 0) + ' ' +
         (currentProfile.currency || 'RUB');
 
-      if (currentProfile.role === 'owner') {
+      if (currentProfile.role === 'owner' &&
+          currentProfile.owner_protected === true) {
         document.getElementById('ownerButtonArea').innerHTML =
           '<button id="ownerPanelBtn" class="owner-button">👑 Панель владельца</button>';
 
@@ -286,8 +287,10 @@ async function openProfile() {
   }
 }
 
-function openOwnerPanel() {
-  if (!currentUser || currentProfile?.role !== 'owner') {
+async function openOwnerPanel() {
+  if (!currentUser ||
+      currentProfile?.role !== 'owner' ||
+      currentProfile?.owner_protected !== true) {
     alert('Нет доступа к панели владельца.');
     return;
   }
@@ -299,19 +302,23 @@ function openOwnerPanel() {
     <div class="owner-card">
       <h3>💰 Баланс владельца</h3>
       <h2 id="ownerBalance"></h2>
-      <p class="muted">Здесь будет отображаться комиссия с успешных продаж.</p>
+      <p class="muted">Баланс отображается из профиля владельца.</p>
     </div>
 
     <div class="owner-card">
       <h3>📊 Комиссия платформы</h3>
       <h2>10%</h2>
-      <p class="muted">Комиссия будет зачисляться владельцу после подтверждения оплаты заказа.</p>
+      <p class="muted">Начисление комиссии подключим после настройки оплаты заказов.</p>
     </div>
 
     <div class="owner-card">
-      <h3>👥 Пользователи</h3>
-      <p>Поиск пользователей, предупреждения и блокировки.</p>
-      <p class="muted">Управление пользователями подключим следующим этапом.</p>
+      <h3>👥 Поиск пользователей</h3>
+      <p class="muted">Поиск по имени или полному/частичному ID.</p>
+      <input id="ownerSearch" class="search"
+        placeholder="Введи имя или ID пользователя">
+      <button id="ownerSearchBtn">🔍 Найти пользователя</button>
+      <p id="ownerSearchStatus" class="muted"></p>
+      <div id="ownerSearchResults"></div>
     </div>
 
     <div class="owner-card">
@@ -319,13 +326,93 @@ function openOwnerPanel() {
       <p>Проверка объявлений и управление модераторами.</p>
       <p class="muted">Инструменты модерации подключим следующим этапом.</p>
     </div>
-
-    <p class="muted">Панель пока в начальной версии. Финансовые операции и управление аккаунтами должны выполняться через защищённый сервер.</p>
   `);
 
   document.getElementById('ownerBalance').textContent =
     (currentProfile.balance || 0) + ' ' +
     (currentProfile.currency || 'RUB');
+
+  const searchInput = document.getElementById('ownerSearch');
+  const searchButton = document.getElementById('ownerSearchBtn');
+  const searchStatus = document.getElementById('ownerSearchStatus');
+  const results = document.getElementById('ownerSearchResults');
+
+  async function performOwnerSearch() {
+    const term = searchInput.value.trim();
+
+    if (!term) {
+      searchStatus.textContent = 'Введи имя или ID.';
+      results.replaceChildren();
+      return;
+    }
+
+    searchButton.disabled = true;
+    searchStatus.textContent = 'Ищем пользователей...';
+    results.replaceChildren();
+
+    try {
+      const supabase = await supabaseReady;
+
+      const { data, error } = await supabase.rpc(
+        'owner_search_users',
+        { search_term: term }
+      );
+
+      if (error) throw error;
+
+      if (!data || data.length === 0) {
+        searchStatus.textContent = 'Пользователи не найдены.';
+        return;
+      }
+
+      searchStatus.textContent = 'Найдено пользователей: ' + data.length;
+
+      data.forEach(user => {
+        const card = document.createElement('div');
+        card.className = 'owner-result';
+
+        const title = document.createElement('h3');
+        title.textContent = '👤 ' + (user.username || 'Без имени');
+
+        const id = document.createElement('p');
+        id.textContent = 'ID: ' + user.user_id;
+
+        const email = document.createElement('p');
+        email.textContent = 'Почта: ' + (user.email || 'Не указана');
+
+        const balance = document.createElement('p');
+        balance.textContent =
+          'Баланс: ' + (user.balance ?? 0) + ' ' + (user.currency || 'RUB');
+
+        const role = document.createElement('p');
+        role.textContent = 'Роль: ' + (user.role || 'user');
+
+        const status = document.createElement('p');
+        status.textContent = user.is_banned
+          ? 'Статус: Заблокирован'
+          : 'Статус: Активен';
+
+        const sales = document.createElement('p');
+        sales.textContent = user.sales_blocked
+          ? 'Продажи: Запрещены'
+          : 'Продажи: Разрешены';
+
+        card.append(title, id, email, balance, role, status, sales);
+        results.appendChild(card);
+      });
+
+    } catch (error) {
+      searchStatus.textContent = 'Ошибка поиска: ' + error.message;
+    } finally {
+      searchButton.disabled = false;
+    }
+  }
+
+  searchButton.onclick = performOwnerSearch;
+
+  searchInput.addEventListener('keydown', event => {
+    if (event.key === 'Enter') performOwnerSearch();
+  });
 }
 
 function showLoginForm(status, profileContent) {
